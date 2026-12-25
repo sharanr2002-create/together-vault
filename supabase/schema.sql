@@ -81,3 +81,17 @@ create policy "vault members upload stored media" on storage.objects for insert 
 with check(bucket_id='vault-media' and public.is_vault_member(((storage.foldername(name))[1])::uuid));
 create policy "vault members delete stored media" on storage.objects for delete to authenticated
 using(bucket_id='vault-media' and public.is_vault_member(((storage.foldername(name))[1])::uuid));
+
+
+-- Password-free, device-persisted accounts for Together Vault.
+-- Enable Anonymous Sign-Ins in Supabase Dashboard > Authentication > Providers > Anonymous.
+create table if not exists public.vault_profiles (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ display_name text not null check(char_length(display_name) between 1 and 60),
+ username text not null unique check(username ~ '^[a-z0-9_]{3,24}$'),
+ created_at timestamptz not null default now()
+);
+alter table public.vault_profiles enable row level security;
+create policy "users read own profile" on public.vault_profiles for select to authenticated using(user_id=auth.uid());
+create policy "users create own profile" on public.vault_profiles for insert to authenticated with check(user_id=auth.uid());
+create policy "users update own profile" on public.vault_profiles for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
