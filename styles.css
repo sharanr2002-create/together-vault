@@ -31,3 +31,9 @@ button,.upload{cursor:pointer;font-family:inherit}
 .empty{padding:58px 12px;text-align:center;color:var(--muted)}.empty h2{font-size:16px;color:var(--ink)}.empty p{font-size:13px}
 .viewer{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:50px 18px;background:#101828f2}.viewer>button{position:absolute;top:10px;right:20px;border:0;background:none;color:#fff;font-size:38px}.viewer img,.viewer video{max-width:95vw;max-height:86vh}.viewer p{color:var(--ink)}.viewer a{color:var(--blue)}
 @media(max-width:650px){.topbar{height:56px;padding:0 18px}.auth-screen{margin:58px auto 30px}.panel{padding:20px}.setup{margin:34px auto}.setup-grid{grid-template-columns:1fr}.gallery{padding:24px 0}.gallery-head h1{font-size:25px}.gallery-head{align-items:flex-start}.toolbar{flex-wrap:wrap}.toolbar input{flex-basis:100%}.toolbar select,.toolbar .upload{flex:1}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.memory img,.memory video,.file-tile{height:145px}}
+
+.password-wrap{position:relative;display:flex;align-items:center;margin-top:7px}
+.password-wrap input{margin-top:0;padding-right:72px}
+.show-password{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-height:30px;padding:0 9px;border:0;border-radius:6px;background:#edf3f9;color:#24558a;font-size:12px;font-weight:700}
+.profile-panel{margin:16px 0;max-width:520px}.profile-panel label{margin-bottom:14px}
+#auth-toggle{width:100%;margin-top:10px}
