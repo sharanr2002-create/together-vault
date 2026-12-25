@@ -110,3 +110,14 @@ button,.upload{cursor:pointer;font-family:inherit}
 
 /* v19: dedicated folder screen and nested workspace folders */
 .folder-view{display:block;width:100%;min-height:70vh;padding:22px 0 64px;background:var(--bg)}.folder-actions{display:flex;gap:8px;align-items:center}.subfolder-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 16px}.subfolder-card{display:flex;align-items:center;gap:10px;min-height:58px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:left}.subfolder-card span:nth-child(2){flex:1;font-weight:700;overflow-wrap:anywhere}.subfolder-card small{color:var(--muted);font-size:10px}@media(max-width:650px){.folder-actions{flex-direction:column;align-items:stretch}.folder-actions>*{width:100%;text-align:center}.subfolder-list{grid-template-columns:1fr 1fr}}
+
+
+/* v20: visible device-save action and drag/drop folder feedback */
+.viewer-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+.viewer-actions button,.viewer-actions a{display:inline-flex!important;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:9px;font:700 14px 'DM Sans',sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.viewer-actions .save-device{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important;min-width:190px}
+.viewer-actions .secondary{background:#fff!important;color:var(--blue)!important}
+.viewer-actions button:disabled{opacity:.65}
+.subfolder-card.drop-target{outline:3px dashed var(--blue);outline-offset:2px;background:var(--pale)}
+.memory[draggable="true"]{cursor:grab;touch-action:pan-y}
+@media(max-width:520px){.viewer-actions{display:grid;grid-template-columns:1fr;width:min(100%,360px)}.viewer-actions button,.viewer-actions a{width:100%;min-height:48px}}
