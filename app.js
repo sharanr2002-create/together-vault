@@ -39,12 +39,12 @@ $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery')}else{sb.auth.signOut()}};
 $('profile-back').onclick=()=>{hide('profile-panel');show('home-view')};
 $('share-back').onclick=()=>{hide('share-panel');show('home-view')};
-$('upgrade-account').onclick=()=>show('upgrade-panel');
+
 $('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
-$('cancel-profile').onclick=()=>hide('profile-panel');
+$('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
 $('profile-form').onsubmit=async e=>{e.preventDefault();const display_name=$('profile-name').value.trim(),username=$('profile-username').value.trim().toLowerCase(),password=$('profile-password').value;if(display_name.length<1||!/^[a-z0-9_]{3,24}$/.test(username)){msg('profile-message','Use a username with 3–24 letters, numbers or underscores.');return}try{msg('profile-message','Saving profile…');const {data:userData}=await sb.auth.getUser();const user=userData.user;const {data:existing,error:checkError}=await sb.from('vault_profiles').select('user_id').eq('username',username).neq('user_id',user.id).maybeSingle();if(checkError)throw checkError;if(existing)throw new Error('That username is already taken.');if(password&&password.length<8)throw new Error('New password must contain at least 8 characters.');if(username!==profile.username){const {error:authError}=await sb.auth.updateUser({email:loginEmail(username)});if(authError)throw authError}if(password){const {error:pwError}=await sb.auth.updateUser({password});if(pwError)throw pwError}const {error:updateError}=await sb.from('vault_profiles').update({display_name,username}).eq('user_id',user.id);if(updateError)throw updateError;profile={display_name,username};msg('account-label',display_name+' · @'+username);msg('profile-message','Profile updated successfully.');$('profile-password').value=''}catch(err){msg('profile-message',err.message)}};
-$('upgrade-submit').onclick=async()=>{const password=$('upgrade-password').value;if(password.length<8){msg('upgrade-message','Use at least 8 characters.');return}const username=profile.username;const {data,error}=await sb.auth.updateUser({email:loginEmail(username),password});if(error){msg('upgrade-message',error.message);return}msg('upgrade-message','Password saved. Your existing files and workspace membership are preserved.');$('upgrade-account').classList.add('hidden')};
-$('share-vault').onclick=()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');show('share-panel')};$('close-share').onclick=()=>hide('share-panel');$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText($('vault-code').textContent);$('copy-code').textContent='Copied'}catch{msg('upload-message','Clipboard access is unavailable here.')}};
+$('upgrade-submit').onclick=async()=>{const password=$('upgrade-password').value;if(password.length<8){msg('upgrade-message','Use at least 8 characters.');return}const username=profile.username;const {data,error}=await sb.auth.updateUser({email:loginEmail(username),password});if(error){msg('upgrade-message',error.message);return}msg('upgrade-message','Password saved. Your existing files and workspace membership are preserved.');$('upgrade-account')?.classList.add('hidden')};
+$('share-vault').onclick=()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');show('share-panel')};$('close-share')?.addEventListener('click',()=>hide('share-panel'));$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText($('vault-code').textContent);$('copy-code').textContent='Copied'}catch{msg('upload-message','Clipboard access is unavailable here.')}};
 let mediaLoadToken=0;
 async function loadMedia(){
  if(!vault)return;
@@ -69,7 +69,7 @@ window.addEventListener('online',()=>{if(vault)loadMedia()});
 
 function fileCategory(item){const t=(item.media_type||'').toLowerCase(),n=(item.file_name||'').toLowerCase();if(t.startsWith('image/')||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif|bmp|tif|tiff)$/.test(n))return 'images';if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/.test(n))return 'videos';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|wma)$/.test(n))return 'audio';return 'documents'}
 function openFolder(folder){currentView='folder';activeFolder=folder;hide('home-view');hide('profile-panel');hide('share-panel');show('folder-view');$('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder]||'Files';$('folder-search').value='';render()}
-function showHome(){currentView='home';hide('folder-view');hide('profile-panel');hide('share-panel');show('home-view')}
+
 // Use direct onclick properties for iOS Safari and installed PWA tap dispatch.
 function navigateToFolder(folder){
  if(!['recent','images','videos','audio','documents'].includes(folder))return;
@@ -147,7 +147,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=17',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=18',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
