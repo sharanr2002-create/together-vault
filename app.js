@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL='https://bojgmkriyollocqztztj.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_74O9VaxbxfVvDLDYKKt3vA_rEaeQtDE';
 const BUCKET='vault-media', sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const $=id=>document.getElementById(id);let vault=null,mediaRows=[],profile=null,activeFolder='recent',mediaChannel=null,authMode='signup',workspaceRows=[],currentView='home';
+const $=id=>document.getElementById(id);let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='signup',workspaceRows=[],currentView='home';
 function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}
 function authScreen(){show('auth');hide('setup');hide('gallery')}
 async function route(user){
@@ -54,6 +54,8 @@ async function loadMedia(){
  if(token!==mediaLoadToken)return;
  if(error){msg('upload-message','Could not load files: '+error.message);return}
  mediaRows=data||[];
+ const {data:folders,error:folderError}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');
+ if(folderError){msg('upload-message','Folder setup required: run the workspace folders SQL update.');folderRows=[];}else folderRows=folders||[];
  render();
  subscribeToSharedFiles();
 }
@@ -73,22 +75,25 @@ function openFolder(folder){currentView='folder';activeFolder=folder;hide('home-
 // Use direct onclick properties for iOS Safari and installed PWA tap dispatch.
 function navigateToFolder(folder){
  if(!['recent','images','videos','audio','documents'].includes(folder))return;
- currentView='folder';activeFolder=folder;
+ currentView='folder';activeFolder=folder;currentFolderId=null;
  $('home-view').classList.add('hidden');
  $('folder-view').classList.remove('hidden');
  $('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');
  $('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder];
  $('folder-search').value='';
+ history.replaceState(null,'','#folder/'+folder);
  render();
- requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));
+ window.scrollTo(0,0);
 }
-function showHome(){currentView='home';$('folder-view').classList.add('hidden');$('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');$('home-view').classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});}
+function showHome(){currentView='home';currentFolderId=null;$('folder-view').classList.add('hidden');$('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');$('home-view').classList.remove('hidden');history.replaceState(null,'',location.pathname+location.search);window.scrollTo(0,0);}
 window.__openWorkFolder=navigateToFolder;
+document.addEventListener('click',event=>{const card=event.target.closest('.folder-card[data-open-folder]');if(!card)return;event.preventDefault();event.stopImmediatePropagation();navigateToFolder(card.dataset.openFolder);},true);
 document.querySelectorAll('.folder-card[data-open-folder]').forEach(button=>{
  button.type='button';
  button.onclick=function(event){event.preventDefault();navigateToFolder(this.dataset.openFolder);};
 });
-$('folder-back').onclick=event=>{event.preventDefault();showHome();};
+$('folder-back').onclick=event=>{event.preventDefault();if(currentFolderId){const current=folderRows.find(f=>f.id===currentFolderId);currentFolderId=current?.parent_id||null;render();}else showHome();};
+$('new-folder-button').onclick=async()=>{const name=prompt('Name this folder');if(!name||!name.trim())return;try{const {data:user}=await sb.auth.getUser();const {error}=await sb.from('workspace_folders').insert({vault_id:vault.id,name:name.trim().slice(0,80),category:activeFolder,parent_id:currentFolderId,created_by:user.user.id});if(error)throw error;const {data}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');folderRows=data||[];render();msg('folder-message','Folder created.');}catch(err){msg('folder-message','Could not create folder: '+err.message)}};
 $('folder-search').oninput=render;$('folder-sort').onchange=render;
 $('main-search').oninput=()=>{
  const q=$('main-search').value.trim().toLowerCase(), box=$('main-search-results');
@@ -104,7 +109,7 @@ $('main-search').oninput=()=>{
   button.append(name,meta);button.onclick=()=>{openFolder(fileCategory(item));openMedia(item)};box.append(button);
  });
 };
-function render(){const counts={recent:mediaRows.length,images:0,videos:0,audio:0,documents:0};mediaRows.forEach(x=>counts[fileCategory(x)]++);Object.entries(counts).forEach(([k,v])=>{const el=$('count-'+k);if(el)el.textContent=v});if(currentView!=='folder')return;const q=$('folder-search').value.toLowerCase(),sort=$('folder-sort').value;let rows=mediaRows.filter(x=>(activeFolder==='recent'||fileCategory(x)===activeFolder)&&(x.file_name||'').toLowerCase().includes(q));if(sort==='oldest')rows.reverse();if(sort==='name')rows.sort((a,b)=>a.file_name.localeCompare(b.file_name));$('grid').replaceChildren();const empty=$('empty');empty.classList.toggle('hidden',rows.length>0);if(!rows.length){const heading=empty.querySelector('h2'),description=empty.querySelector('p');const labels={recent:'files',images:'photos',videos:'videos',audio:'audio files',documents:'documents'};heading.textContent=q?'No matching files':'No '+(labels[activeFolder]||'files')+' saved yet';description.textContent=q?'Try a different search.':'Files uploaded to this workspace will appear here.';}for(const item of rows){const cat=fileCategory(item),card=document.createElement('article');card.className='memory';let el;if(cat==='images'||cat==='videos'){el=document.createElement(cat==='videos'?'video':'img');el.alt=item.file_name;el.loading='lazy';if(cat==='videos')el.muted=true;sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600).then(({data})=>{if(data?.signedUrl)el.src=data.signedUrl})}else{el=document.createElement('div');el.className='file-tile';el.textContent=(item.file_name.split('.').pop()||'FILE').slice(0,5).toUpperCase()}const info=document.createElement('div');info.className='memory-info';const title=document.createElement('b');title.textContent=item.file_name;const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleString();info.append(title,date);card.append(el,info);card.onclick=()=>openMedia(item);$('grid').append(card)}}
+function render(){const counts={recent:mediaRows.length,images:0,videos:0,audio:0,documents:0};mediaRows.forEach(x=>counts[fileCategory(x)]++);Object.entries(counts).forEach(([k,v])=>{const el=$('count-'+k);if(el)el.textContent=v});if(currentView!=='folder')return;const q=$('folder-search').value.toLowerCase(),sort=$('folder-sort').value;const childFolders=folderRows.filter(f=>f.parent_id===currentFolderId&&(f.category===activeFolder||activeFolder==='recent'));const folderHost=$('subfolder-list');folderHost.replaceChildren();childFolders.forEach(f=>{const b=document.createElement('button');b.type='button';b.className='subfolder-card';b.innerHTML='<span>📁</span><span></span><small>Open folder</small>';b.children[1].textContent=f.name;b.onclick=()=>{currentFolderId=f.id;render();window.scrollTo(0,0)};folderHost.append(b)});let rows=mediaRows.filter(x=>(currentFolderId?x.folder_id===currentFolderId:(!x.folder_id&&(activeFolder==='recent'||fileCategory(x)===activeFolder)))&&(x.file_name||'').toLowerCase().includes(q));if(sort==='oldest')rows.reverse();if(sort==='name')rows.sort((a,b)=>a.file_name.localeCompare(b.file_name));$('grid').replaceChildren();const empty=$('empty');empty.classList.toggle('hidden',rows.length>0||childFolders.length>0);if(!rows.length&&!childFolders.length){const heading=empty.querySelector('h2'),description=empty.querySelector('p');const labels={recent:'files',images:'photos',videos:'videos',audio:'audio files',documents:'documents'};heading.textContent=q?'No matching files':'No '+(labels[activeFolder]||'files')+' saved yet';description.textContent=q?'Try a different search.':'Files uploaded to this workspace will appear here.';}for(const item of rows){const cat=fileCategory(item),card=document.createElement('article');card.className='memory';let el;if(cat==='images'||cat==='videos'){el=document.createElement(cat==='videos'?'video':'img');el.alt=item.file_name;el.loading='lazy';if(cat==='videos')el.muted=true;sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600).then(({data})=>{if(data?.signedUrl)el.src=data.signedUrl})}else{el=document.createElement('div');el.className='file-tile';el.textContent=(item.file_name.split('.').pop()||'FILE').slice(0,5).toUpperCase()}const info=document.createElement('div');info.className='memory-info';const title=document.createElement('b');title.textContent=item.file_name;const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleString();info.append(title,date);card.append(el,info);card.onclick=()=>openMedia(item);$('grid').append(card)}}
 function openMedia(item){const host=$('viewer-content');host.replaceChildren();const cat=fileCategory(item);sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600).then(({data,error})=>{if(error||!data?.signedUrl){msg('folder-message','Could not open this file.');return}const url=data.signedUrl;const title=document.createElement('h3');title.textContent=item.file_name;host.append(title);let el;if(cat==='images'){el=document.createElement('img');el.alt=item.file_name;el.src=url}else if(cat==='videos'){el=document.createElement('video');el.controls=true;el.playsInline=true;el.src=url}else if(cat==='audio'){el=document.createElement('audio');el.controls=true;el.src=url}else{el=document.createElement('p');el.textContent='Document · '+item.file_name}host.append(el);const actions=document.createElement('div');actions.className='viewer-actions';const download=document.createElement('a');download.href=url;download.download=item.file_name;download.target='_blank';download.rel='noopener';download.className='primary';download.textContent='↓ Save to this device';const share=document.createElement('button');share.className='secondary';share.textContent='Share file';share.onclick=async()=>{try{const response=await fetch(url);const blob=await response.blob();const file=new File([blob],item.file_name,{type:item.media_type||blob.type});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:item.file_name});else if(navigator.share)await navigator.share({title:item.file_name,url});else{await navigator.clipboard.writeText(url);msg('folder-message','Secure file link copied.')}}catch(e){if(e.name!=='AbortError')msg('folder-message','Sharing unavailable. Use Save to this device.')}};actions.append(download,share);host.append(actions)});show('viewer')}
 $('viewer-close').onclick=()=>hide('viewer');$('viewer').onclick=e=>{if(e.target===$('viewer'))hide('viewer')};$('search')?.addEventListener('input',render);$('sort')?.addEventListener('change',render);
 function detectFileType(file){if(file.type)return file.type;const ext=(file.name.split('.').pop()||'').toLowerCase();const types={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',heic:'image/heic',heif:'image/heif',avif:'image/avif',tif:'image/tiff',tiff:'image/tiff',bmp:'image/bmp',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',webm:'video/webm',mkv:'video/x-matroska',avi:'video/x-msvideo',pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',rtf:'application/rtf',csv:'text/csv',zip:'application/zip',rar:'application/vnd.rar','7z':'application/x-7z-compressed',pages:'application/octet-stream',numbers:'application/octet-stream',key:'application/octet-stream',md:'text/markdown',json:'application/json',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',aac:'audio/aac'};return types[ext]||'application/octet-stream'}
@@ -125,7 +130,7 @@ async function uploadFiles(fileList){
     result=await sb.storage.from(BUCKET).upload(path,f,{contentType:'application/octet-stream',upsert:false,cacheControl:'3600'});
    }
    if(result.error)throw new Error(result.error.message||'Storage upload failed.');
-   const {error:insertError}=await sb.from('media_items').insert({vault_id:vault.id,file_name:f.name,storage_path:path,media_type:mime,byte_size:f.size,uploader_id:user.user.id});
+   const {error:insertError}=await sb.from('media_items').insert({vault_id:vault.id,file_name:f.name,storage_path:path,media_type:mime,byte_size:f.size,uploader_id:user.user.id,folder_id:currentFolderId});
    if(insertError){await sb.storage.from(BUCKET).remove([path]);throw insertError}
    completed++;
   }
