@@ -127,3 +127,26 @@ button,.upload{cursor:pointer;font-family:inherit}
 .search-field{position:relative;min-width:0;flex:1}.search-field>input{width:100%;padding-right:44px}.clear-search{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:#edf2f7;color:#52677f;font:700 20px/1 Arial,sans-serif;display:grid;place-items:center;cursor:pointer}.clear-search:active{background:#dce6f0}.subfolder-card{position:relative;padding-right:68px}.delete-folder{margin-left:auto;padding:7px 9px;border:1px solid #f0c9cb;border-radius:7px;background:#fff7f7;color:#a33d43;font:600 11px 'DM Sans',sans-serif;white-space:nowrap}.memory-info{position:relative;padding-right:74px;min-height:56px}.delete-file{position:absolute;right:9px;bottom:9px;padding:6px 9px;border:1px solid #f0c9cb;border-radius:7px;background:#fff7f7;color:#a33d43;font:600 11px 'DM Sans',sans-serif}.danger-action{border-color:#f0c9cb!important;background:#fff7f7!important;color:#a33d43!important}.folder-tools .search-field{flex:1;min-width:0}.folder-tools .search-field input{margin:0}@media(max-width:650px){.folder-tools{grid-template-columns:1fr 1fr}.folder-tools .search-field{grid-column:1/-1}.subfolder-card{padding-right:60px}.delete-folder{padding:6px 7px}}
 
 .main-search-wrap .clear-search{top:24px;transform:translateY(-50%)}
+
+/* Together Space visual refresh */
+:root{--bg:#f7f9fc;--surface:#fff;--ink:#17263a;--muted:#718096;--line:#e4eaf2;--blue:#2865a4;--blue-dark:#174a80;--pale:#edf4fb}
+.brand b{font-size:17px}.brand small{font-size:11px}
+.home-head{align-items:flex-start}.workspace-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px}
+.home-head .workspace-controls select{margin:0;min-width:180px}
+#rename-workspace{min-height:42px;white-space:nowrap}
+.folder-cards{gap:13px}.folder-card{border-radius:16px;min-height:94px;padding:18px 20px;transition:border-color .15s,transform .15s}.folder-card:active{transform:scale(.99)}
+.folder-icon{border-radius:13px;background:#eef5fc}
+.subfolder-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0 18px}
+.subfolder-card{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:82px;padding:12px 12px 12px 15px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 3px 12px #172b4508}
+.subfolder-open{display:flex;align-items:center;gap:11px;flex:1;min-width:0;min-height:54px;padding:0;border:0;background:transparent;text-align:left;color:var(--ink);cursor:pointer}
+.subfolder-glyph{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:#eef4fa;font-size:20px}
+.subfolder-name{min-width:0;flex:1;font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.subfolder-open small{flex:0 0 auto;color:var(--muted);font-size:11px}
+.item-menu-wrap{position:relative;flex:0 0 auto}
+.dots-button{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#42566e;font-size:24px;line-height:1}
+.item-menu{position:absolute;z-index:8;right:0;top:42px;width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 30px #15283f20}
+.item-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:8px;background:#fff;text-align:left;color:var(--ink);font:600 13px 'DM Sans',sans-serif}
+.item-menu button:hover{background:#f1f5fa}.item-menu .menu-danger{color:#b43d49}
+.memory{position:relative;border-radius:14px}.memory .item-menu-wrap{position:absolute;right:8px;top:8px}.memory .dots-button{background:#ffffffed;box-shadow:0 2px 8px #172b4520}
+.memory-info{padding-right:48px}.memory-info>b{overflow-wrap:anywhere}
+@media(max-width:650px){.workspace-controls{display:grid;grid-template-columns:1fr;gap:8px}.home-head .workspace-controls select{width:100%;max-width:none}#rename-workspace{width:100%}.subfolder-list{grid-template-columns:1fr;gap:9px}.subfolder-card{min-height:76px}.subfolder-name{font-size:14px}}
