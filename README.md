@@ -5,6 +5,8 @@
 A private shared photo and video gallery PWA, completely separate from TYAARA.
 
 ## Publish the website
+
+Pages source should be set to **GitHub Actions** in repository Settings → Pages. A push to `main` triggers deployment.
 A GitHub Actions workflow is included at `.github/workflows/pages.yml` and deploys the site whenever you push to `main`.
 1. Open repository **Settings → Pages**.
 2. Under **Build and deployment → Source**, select **GitHub Actions**.
