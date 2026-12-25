@@ -107,3 +107,6 @@ button,.upload{cursor:pointer;font-family:inherit}
 .folder-card{position:relative;z-index:2;touch-action:manipulation;-webkit-tap-highlight-color:rgba(36,79,120,.12);cursor:pointer;pointer-events:auto}
 .folder-card *{pointer-events:none}
 .folder-view{position:relative;z-index:3}
+
+/* v19: dedicated folder screen and nested workspace folders */
+.folder-view{display:block;width:100%;min-height:70vh;padding:22px 0 64px;background:var(--bg)}.folder-actions{display:flex;gap:8px;align-items:center}.subfolder-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 16px}.subfolder-card{display:flex;align-items:center;gap:10px;min-height:58px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:left}.subfolder-card span:nth-child(2){flex:1;font-weight:700;overflow-wrap:anywhere}.subfolder-card small{color:var(--muted);font-size:10px}@media(max-width:650px){.folder-actions{flex-direction:column;align-items:stretch}.folder-actions>*{width:100%;text-align:center}.subfolder-list{grid-template-columns:1fr 1fr}}
