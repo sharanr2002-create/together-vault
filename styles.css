@@ -37,3 +37,29 @@ button,.upload{cursor:pointer;font-family:inherit}
 .show-password{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-height:30px;padding:0 9px;border:0;border-radius:6px;background:#edf3f9;color:#24558a;font-size:12px;font-weight:700}
 .profile-panel{margin:16px 0;max-width:520px}.profile-panel label{margin-bottom:14px}
 #auth-toggle{width:100%;margin-top:10px}
+
+[hidden],input[hidden]{display:none!important}
+.upload{position:relative;display:inline-flex;min-height:46px;gap:8px}
+.upload input[type=file][hidden]{display:none!important}
+.upload.busy{opacity:.65;pointer-events:none}
+.back-button{display:inline-flex;align-items:center;gap:8px;min-height:38px;margin:0 0 16px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--blue);font:600 13px 'DM Sans',sans-serif}
+.gallery-head{flex-wrap:wrap;align-items:flex-start}
+.gallery-head>div:first-child{min-width:0;flex:1 1 100%}
+.gallery-head>div:last-child{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.gallery-head>div:last-child button{flex:1 1 auto}
+#workspace-select{display:inline-block;width:auto;max-width:100%;min-width:150px;margin:10px 8px 0 0}
+#new-workspace{margin-top:10px}
+#upgrade-account{margin-top:10px}
+.profile-panel,.profile-panel form{width:100%}
+.toolbar .upload{min-width:145px}
+@media(max-width:650px){
+ .gallery-head{display:block}
+ .gallery-head>div:last-child{margin-top:14px}
+ .gallery-head>div:last-child button{min-height:42px;padding:0 10px;font-size:12px}
+ #workspace-select{width:100%;margin:10px 0 8px}
+ #new-workspace,#upgrade-account{width:100%;margin:0 0 8px}
+ .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .toolbar input{grid-column:1/-1;width:100%}
+ .toolbar select,.toolbar .upload{width:100%;min-width:0}
+ .toolbar .upload{font-size:12px;padding:0 8px}
+}
