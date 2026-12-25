@@ -5,7 +5,25 @@ const BUCKET='vault-media', sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);let vault=null,mediaRows=[],profile=null,activeFolder='recent',mediaChannel=null,authMode='signup',workspaceRows=[],currentView='home';
 function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}
 function authScreen(){show('auth');hide('setup');hide('gallery')}
-async function route(user){const {data:p,error:pe}=await sb.from('vault_profiles').select('display_name,username').eq('user_id',user.id).maybeSingle();if(pe){authScreen();msg('auth-message',pe.message);return}profile=p;if(!p){authScreen();return}const {data,error}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});if(error){show('setup');hide('auth');msg('setup-message',error.message);return}workspaceRows=(data||[]).map(x=>x.vaults).filter(Boolean);if(!workspaceRows.length){show('setup');hide('auth');hide('gallery');return}vault=workspaceRows.find(x=>x.id===vault?.id)||workspaceRows[0];hide('auth');hide('setup');show('gallery');msg('account-label',p.display_name+' · @'+p.username);$('account-menu-name').textContent=p.display_name;$('account-menu-username').textContent='@'+p.username;$('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));$('workspace-select').value=vault.id;$('upgrade-account').classList.toggle('hidden',!user.is_anonymous);await loadMedia()}
+async function route(user){
+ const {data:p,error:pe}=await sb.from('vault_profiles').select('display_name,username').eq('user_id',user.id).maybeSingle();
+ if(pe){authScreen();msg('auth-message',pe.message);return}
+ profile=p;if(!p){authScreen();return}
+ const {data,error}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});
+ if(error){show('setup');hide('auth');hide('gallery');msg('setup-message',error.message);return}
+ workspaceRows=(data||[]).map(x=>x.vaults).filter(Boolean);
+ if(!workspaceRows.length){show('setup');hide('auth');hide('gallery');return}
+ vault=workspaceRows.find(x=>x.id===vault?.id)||workspaceRows[0];
+ hide('auth');hide('setup');show('gallery');
+ msg('account-label',p.display_name+' · @'+p.username);
+ $('account-menu-name').textContent=p.display_name;
+ $('account-menu-username').textContent='@'+p.username;
+ $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
+ $('workspace-select').value=vault.id;
+ const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
+ ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
+ await loadMedia();
+}
 function setAuthMode(mode){authMode=mode;$('name-field').classList.toggle('hidden',mode==='login');$('display-name').required=mode==='signup';$('auth-submit').textContent=mode==='signup'?'Create account':'Sign in';$('auth-toggle').textContent=mode==='signup'?'Already have an account? Sign in':'New here? Create account';$('auth-subtitle').textContent=mode==='signup'?'Create your account once':'Sign in to your workspace';$('password').autocomplete=mode==='signup'?'new-password':'current-password';msg('auth-message','')}
 $('auth-toggle').onclick=()=>setAuthMode(authMode==='signup'?'login':'signup');
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const field=$(button.dataset.togglePassword);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',visible?'Hide password':'Show password')});
@@ -27,28 +45,50 @@ $('cancel-profile').onclick=()=>hide('profile-panel');
 $('profile-form').onsubmit=async e=>{e.preventDefault();const display_name=$('profile-name').value.trim(),username=$('profile-username').value.trim().toLowerCase(),password=$('profile-password').value;if(display_name.length<1||!/^[a-z0-9_]{3,24}$/.test(username)){msg('profile-message','Use a username with 3–24 letters, numbers or underscores.');return}try{msg('profile-message','Saving profile…');const {data:userData}=await sb.auth.getUser();const user=userData.user;const {data:existing,error:checkError}=await sb.from('vault_profiles').select('user_id').eq('username',username).neq('user_id',user.id).maybeSingle();if(checkError)throw checkError;if(existing)throw new Error('That username is already taken.');if(password&&password.length<8)throw new Error('New password must contain at least 8 characters.');if(username!==profile.username){const {error:authError}=await sb.auth.updateUser({email:loginEmail(username)});if(authError)throw authError}if(password){const {error:pwError}=await sb.auth.updateUser({password});if(pwError)throw pwError}const {error:updateError}=await sb.from('vault_profiles').update({display_name,username}).eq('user_id',user.id);if(updateError)throw updateError;profile={display_name,username};msg('account-label',display_name+' · @'+username);msg('profile-message','Profile updated successfully.');$('profile-password').value=''}catch(err){msg('profile-message',err.message)}};
 $('upgrade-submit').onclick=async()=>{const password=$('upgrade-password').value;if(password.length<8){msg('upgrade-message','Use at least 8 characters.');return}const username=profile.username;const {data,error}=await sb.auth.updateUser({email:loginEmail(username),password});if(error){msg('upgrade-message',error.message);return}msg('upgrade-message','Password saved. Your existing files and workspace membership are preserved.');$('upgrade-account').classList.add('hidden')};
 $('share-vault').onclick=()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');show('share-panel')};$('close-share').onclick=()=>hide('share-panel');$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText($('vault-code').textContent);$('copy-code').textContent='Copied'}catch{msg('upload-message','Clipboard access is unavailable here.')}};
-async function loadMedia(){if(!vault)return;const {data,error}=await sb.from('media_items').select('*').eq('vault_id',vault.id).order('created_at',{ascending:false});if(error){msg('upload-message',error.message);return}mediaRows=data||[];render();subscribeToSharedFiles()}
-function subscribeToSharedFiles(){if(!vault)return;if(mediaChannel)sb.removeChannel(mediaChannel);mediaChannel=sb.channel('shared-files-'+vault.id).on('postgres_changes',{event:'*',schema:'public',table:'media_items',filter:'vault_id=eq.'+vault.id},payload=>{if(payload.eventType==='INSERT'){if(!mediaRows.some(x=>x.id===payload.new.id))mediaRows.unshift(payload.new)}else if(payload.eventType==='DELETE'){mediaRows=mediaRows.filter(x=>x.id!==payload.old.id)}render()}).subscribe()}
+let mediaLoadToken=0;
+async function loadMedia(){
+ if(!vault)return;
+ const token=++mediaLoadToken;
+ ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
+ const {data,error}=await sb.from('media_items').select('*').eq('vault_id',vault.id).order('created_at',{ascending:false});
+ if(token!==mediaLoadToken)return;
+ if(error){msg('upload-message','Could not load files: '+error.message);return}
+ mediaRows=data||[];
+ render();
+ subscribeToSharedFiles();
+}
+function subscribeToSharedFiles(){
+ if(!vault)return;
+ if(mediaChannel)sb.removeChannel(mediaChannel);
+ mediaChannel=sb.channel('shared-files-'+vault.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'media_items',filter:'vault_id=eq.'+vault.id},()=>loadMedia())
+  .subscribe();
+}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&vault)loadMedia()});
 window.addEventListener('online',()=>{if(vault)loadMedia()});
 
 function fileCategory(item){const t=(item.media_type||'').toLowerCase(),n=(item.file_name||'').toLowerCase();if(t.startsWith('image/')||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif|bmp|tif|tiff)$/.test(n))return 'images';if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/.test(n))return 'videos';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|wma)$/.test(n))return 'audio';return 'documents'}
 function openFolder(folder){currentView='folder';activeFolder=folder;hide('home-view');hide('profile-panel');hide('share-panel');show('folder-view');$('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder]||'Files';$('folder-search').value='';render()}
 function showHome(){currentView='home';hide('folder-view');hide('profile-panel');hide('share-panel');show('home-view')}
-// Direct navigation handlers on each folder card (more reliable in iOS standalone PWA).
+// Use direct onclick properties for iOS Safari and installed PWA tap dispatch.
+function navigateToFolder(folder){
+ if(!['recent','images','videos','audio','documents'].includes(folder))return;
+ currentView='folder';activeFolder=folder;
+ $('home-view').classList.add('hidden');
+ $('folder-view').classList.remove('hidden');
+ $('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');
+ $('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder];
+ $('folder-search').value='';
+ render();
+ requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));
+}
+function showHome(){currentView='home';$('folder-view').classList.add('hidden');$('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');$('home-view').classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});}
+window.__openWorkFolder=navigateToFolder;
 document.querySelectorAll('.folder-card[data-open-folder]').forEach(button=>{
  button.type='button';
- button.setAttribute('role','button');
- button.setAttribute('aria-label','Open '+button.querySelector('b').textContent+' folder');
- button.addEventListener('click',event=>{
-  event.preventDefault();
-  event.stopPropagation();
-  const target=button.getAttribute('data-open-folder');
-  if(['recent','images','videos','audio','documents'].includes(target))openFolder(target);
- });
+ button.onclick=function(event){event.preventDefault();navigateToFolder(this.dataset.openFolder);};
 });
-$('folder-back').type='button';
-$('folder-back').onclick=event=>{event.preventDefault();showHome();window.scrollTo({top:0,behavior:'instant'});};
+$('folder-back').onclick=event=>{event.preventDefault();showHome();};
 $('folder-search').oninput=render;$('folder-sort').onchange=render;
 $('main-search').oninput=()=>{
  const q=$('main-search').value.trim().toLowerCase(), box=$('main-search-results');
@@ -107,7 +147,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=15',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=17',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
