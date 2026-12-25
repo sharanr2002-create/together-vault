@@ -95,3 +95,8 @@ alter table public.vault_profiles enable row level security;
 create policy "users read own profile" on public.vault_profiles for select to authenticated using(user_id=auth.uid());
 create policy "users create own profile" on public.vault_profiles for insert to authenticated with check(user_id=auth.uid());
 create policy "users update own profile" on public.vault_profiles for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+
+
+-- Workspace rename permission: owners only.
+drop policy if exists "vault owners update own vault" on public.vaults;
+create policy "vault owners update own vault" on public.vaults for update to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
