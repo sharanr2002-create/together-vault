@@ -98,4 +98,22 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 
 
 // Installable app support and automatic app-shell updates.
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{reg.update();reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)worker.postMessage({type:'SKIP_WAITING'})})})}).catch(err=>console.warn('App update service unavailable',err))})}
+if('serviceWorker' in navigator){
+ const checkAppUpdate=async()=>{
+  try{
+   const reg=await navigator.serviceWorker.register('./sw.js?v=15',{scope:'./'});
+   await reg.update();
+   reg.addEventListener('updatefound',()=>{
+    const worker=reg.installing;
+    if(worker)worker.addEventListener('statechange',()=>{
+     if(worker.state==='installed'&&navigator.serviceWorker.controller)worker.postMessage({type:'SKIP_WAITING'});
+    });
+   });
+  }catch(err){console.warn('App update check unavailable',err)}
+ };
+ window.addEventListener('load',checkAppUpdate);
+ window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')checkAppUpdate()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});
+ window.addEventListener('focus',checkAppUpdate);
+ navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload());
+}
