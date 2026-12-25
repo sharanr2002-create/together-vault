@@ -81,3 +81,12 @@ button,.upload{cursor:pointer;font-family:inherit}
 .viewer-actions{display:flex;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}.viewer-actions a{text-decoration:none}
 #viewer-content{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:96vw;color:#fff}#viewer-content h3{max-width:90vw;overflow-wrap:anywhere;text-align:center;color:#fff}#viewer-content audio{width:min(520px,88vw)}#viewer-content p{color:#fff}
 @media(max-width:650px){.gallery{padding-top:18px}.home-head{padding-top:8px;gap:10px}.home-head h1{font-size:25px}.home-head>div:first-child{min-width:0;flex:1}.home-head select{width:100%;margin:0 0 8px}.home-head #new-workspace{width:100%}.account-button{min-height:40px;padding:0 11px;font-size:12px}.folder-cards{grid-template-columns:1fr;gap:10px}.folder-card{min-height:82px;padding:14px}.folder-icon{width:42px;height:42px;flex-basis:42px}.home-intro{align-items:flex-start}.home-intro .upload{min-height:42px;padding:0 11px;font-size:12px;white-space:nowrap}.folder-title-row h2{font-size:24px}.folder-tools{display:grid;grid-template-columns:1fr 1fr}.folder-tools input{grid-column:1/-1}.folder-tools select{width:100%}}
+
+/* Version 13: reliable mobile file-picker activation and refresh control */
+.topbar-actions{display:flex;align-items:center;gap:12px}
+.refresh-button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--blue);font:600 12px 'DM Sans',sans-serif}
+.refresh-button:disabled{opacity:.6}
+.upload{position:relative;overflow:hidden}
+.upload input[type=file]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:2}
+.upload.busy{opacity:.6;pointer-events:none}
+@media(max-width:650px){.topbar-actions{gap:8px}.refresh-button{min-height:32px;padding:0 9px;font-size:11px}}
