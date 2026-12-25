@@ -5,7 +5,12 @@
 A private shared photo and video gallery PWA, completely separate from TYAARA.
 
 ## Publish the website
-Open repository **Settings → Pages**. Select **Deploy from a branch**, choose **main** and **/(root)**, then save.
+A GitHub Actions workflow is included at `.github/workflows/pages.yml` and deploys the site whenever you push to `main`.
+1. Open repository **Settings → Pages**.
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. Open the **Actions** tab and confirm the Pages workflow completes successfully.
+
+Your site will then be available at `https://sharanr2002-create.github.io/together-vault/`.
 
 ## Configure its own Supabase backend
 1. Create a NEW Supabase project exclusively for Together Vault. Do not reuse TYAARA's project.
