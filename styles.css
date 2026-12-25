@@ -90,3 +90,15 @@ button,.upload{cursor:pointer;font-family:inherit}
 .upload input[type=file]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:2}
 .upload.busy{opacity:.6;pointer-events:none}
 @media(max-width:650px){.topbar-actions{gap:8px}.refresh-button{min-height:32px;padding:0 9px;font-size:11px}}
+
+/* Version 14: main workspace search and touch-friendly folder navigation */
+.main-search-wrap{position:relative;margin:0 0 22px}
+.main-search-wrap>input{height:48px;margin:0;padding-left:16px}
+.main-search-results{position:relative;z-index:2;display:grid;gap:7px;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 8px 24px #172b4510}
+.search-result{display:flex;flex-direction:column;gap:4px;width:100%;padding:11px 12px;border:0;border-radius:7px;background:#f8fafc;text-align:left;color:var(--ink);cursor:pointer}
+.search-result:hover{background:var(--pale)}
+.search-result b{font-size:13px;overflow-wrap:anywhere}.search-result small{font-size:11px;color:var(--muted)}
+.empty-search{margin:8px;padding:12px;color:var(--muted);font-size:13px}
+.folder-card{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.folder-card:focus-visible,.back-button:focus-visible,.search-result:focus-visible{outline:3px solid #b9d0e6;outline-offset:2px}
+.folder-view{min-height:45vh}
