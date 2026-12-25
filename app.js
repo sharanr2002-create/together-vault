@@ -35,14 +35,20 @@ window.addEventListener('online',()=>{if(vault)loadMedia()});
 function fileCategory(item){const t=(item.media_type||'').toLowerCase(),n=(item.file_name||'').toLowerCase();if(t.startsWith('image/')||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif|bmp|tif|tiff)$/.test(n))return 'images';if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/.test(n))return 'videos';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|wma)$/.test(n))return 'audio';return 'documents'}
 function openFolder(folder){currentView='folder';activeFolder=folder;hide('home-view');hide('profile-panel');hide('share-panel');show('folder-view');$('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder]||'Files';$('folder-search').value='';render()}
 function showHome(){currentView='home';hide('folder-view');hide('profile-panel');hide('share-panel');show('home-view')}
-// Delegated folder navigation: reliable on touch devices and after view changes.
-document.addEventListener('click',event=>{
- const folderButton=event.target.closest('[data-open-folder]');
- if(folderButton){event.preventDefault();openFolder(folderButton.dataset.openFolder);return;}
- if(event.target.closest('#folder-back')){event.preventDefault();showHome();}
+// Direct navigation handlers on each folder card (more reliable in iOS standalone PWA).
+document.querySelectorAll('.folder-card[data-open-folder]').forEach(button=>{
+ button.type='button';
+ button.setAttribute('role','button');
+ button.setAttribute('aria-label','Open '+button.querySelector('b').textContent+' folder');
+ button.addEventListener('click',event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  const target=button.getAttribute('data-open-folder');
+  if(['recent','images','videos','audio','documents'].includes(target))openFolder(target);
+ });
 });
 $('folder-back').type='button';
-document.querySelectorAll('[data-open-folder]').forEach(b=>{b.type='button';b.setAttribute('aria-label','Open '+b.querySelector('b').textContent+' folder')});
+$('folder-back').onclick=event=>{event.preventDefault();showHome();window.scrollTo({top:0,behavior:'instant'});};
 $('folder-search').oninput=render;$('folder-sort').onchange=render;
 $('main-search').oninput=()=>{
  const q=$('main-search').value.trim().toLowerCase(), box=$('main-search-results');
