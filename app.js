@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 // Configure these with the URL and anon/publishable key from the NEW Together Vault Supabase project.
-const SUPABASE_URL='YOUR_SUPABASE_PROJECT_URL';
-const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY';
+const SUPABASE_URL='https://bojgmkriyollocqztztj.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_74O9VaxbxfVvDLDYKKt3vA_rEaeQtDE';
 const BUCKET='vault-media';
 const ready=SUPABASE_URL.startsWith('https://')&&!SUPABASE_URL.includes('YOUR_')&&!SUPABASE_ANON_KEY.includes('YOUR_');
 const sb=ready?createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
