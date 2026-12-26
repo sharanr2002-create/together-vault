@@ -85,7 +85,7 @@ declare v record; new_code text;
 begin
  for v in select vault_id,access_code,updated_at from public.vault_access_codes where auto_rotate=true
  loop
-  new_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
+  new_code:=public.generate_onespace_invite_code();
   update public.vaults set access_code_hash=crypt(new_code,gen_salt('bf')) where id=v.vault_id;
   update public.vault_access_codes
    set previous_code=v.access_code,previous_expires_at=v.updated_at+interval '4 minutes',
