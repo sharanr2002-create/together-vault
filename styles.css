@@ -337,3 +337,9 @@ button,.upload{cursor:pointer;font-family:inherit}
 .document-preview .pdf-preview-canvas{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center top!important}
 .document-preview.pdf-rendered .document-preview-icon{display:none!important}
 @media(max-width:650px){.home-intro{padding:13px;gap:10px}.home-intro .upload{white-space:normal;min-height:42px;padding:0 10px}.document-preview{height:180px!important;min-height:180px!important}}
+
+
+/* v53: make the primary upload action larger and visually prominent */
+.home-intro .upload{flex:0 0 auto;min-width:max-content;min-height:48px!important;padding:0 20px!important;white-space:nowrap!important;font-size:14px!important;font-weight:800!important;letter-spacing:.01em;background:#8db9eb!important;border:1px solid #679bd8!important;color:#123f78!important;box-shadow:0 2px 5px #24558a20}
+.home-intro .upload:hover{background:#79a9e2!important;border-color:#568dce!important;color:#103765!important}
+@media(max-width:650px){.home-intro .upload{min-width:max-content;min-height:46px!important;padding:0 15px!important;font-size:12px!important;white-space:nowrap!important;flex-shrink:0}}
