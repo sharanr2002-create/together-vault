@@ -47,7 +47,7 @@ async function route(user){
  $('account-menu-username').textContent='@'+p.username;
  $('profile-manage-members')?.classList.toggle('hidden',vault?.owner_id!==profile?.user_id);
  $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
- $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'One Space';
+ $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'OneSpace';
  const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
  hide('home-view');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('workspace-picker');
  renderWorkspacePicker();
@@ -94,7 +94,7 @@ async function renderWorkspacePicker(){
 async function enterWorkspace(id){
  const selected=workspaceRows.find(w=>w.id===id);if(!selected)return;
  vault=selected;currentFolderId=null;currentView='home';knownMediaWorkspaceId=null;knownMediaIds=null;initialiseWorkspaceNotifications();
- $('workspace-title').textContent=vault.name||'One Space';
+ $('workspace-title').textContent=vault.name||'OneSpace';
  $('workspace-select').value=vault.id;
  hide('workspace-picker');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('home-view');
  ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
@@ -174,10 +174,10 @@ restoreSavedSession();
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){profile=null;vault=null;workspaceRows=[];authScreen();setAuthMode('login')}});
 $('create-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','Creating vault…');const {data,error}=await sb.rpc('create_private_vault',{p_name:$('vault-name').value.trim(),p_access_code:$('create-code').value});if(error)throw error;vault={id:data,name:$('vault-name').value.trim()};$('vault-code').textContent=$('create-code').value;hide('setup');show('gallery');msg('account-label',profile.display_name+' · @'+profile.username);await route((await sb.auth.getUser()).data.user)}catch(err){msg('setup-message',err.message)}};
 $('join-form').onsubmit=async e=>{e.preventDefault();try{const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;const user=userData.user;if(!user)throw new Error('Your session expired. Reopen the invitation link.');if(user.is_anonymous){const displayName=$('join-name').value.trim();if(!displayName)throw new Error('Enter your name first.');const slug=displayName.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,11)||'guest';const suffix=Array.from(crypto.getRandomValues(new Uint8Array(2))).map(v=>v.toString(16).padStart(2,'0')).join('');const username=slug+'_invite_'+suffix;const {error:profileError}=await sb.from('vault_profiles').update({display_name:displayName,username}).eq('user_id',user.id);if(profileError)throw profileError;profile={...profile,display_name:displayName,username};}msg('setup-message','Checking workspace access code…');const {error}=await sb.rpc('join_private_vault',{p_access_code:$('join-code').value.trim()});if(error)throw error;await route(user)}catch(err){msg('setup-message',err.message)}};
-async function confirmSignOut(){if(!confirm('Are you sure you want to sign out of One Space?'))return;const {error}=await sb.auth.signOut();if(error)alert('Could not sign out: '+error.message)}
+async function confirmSignOut(){if(!confirm('Are you sure you want to sign out of OneSpace?'))return;const {error}=await sb.auth.signOut();if(error)alert('Could not sign out: '+error.message)}
 $('setup-signout').onclick=confirmSignOut;$('signout').onclick=confirmSignOut;
 $('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
-$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){knownMediaWorkspaceId=null;knownMediaIds=null;$('workspace-title').textContent=vault.name||'One Space';await loadMedia();await loadNotes()}};
+$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){knownMediaWorkspaceId=null;knownMediaIds=null;$('workspace-title').textContent=vault.name||'OneSpace';await loadMedia();await loadNotes()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{sb.auth.signOut()}};
@@ -202,8 +202,8 @@ function getWorkspaceInvite(){
  if(!code||['Loading…','Not available','Unable to load code'].includes(code))return null;
  const appUrl=new URL('./',window.location.href).href;
  const inviteUrl=new URL(appUrl);inviteUrl.hash='join='+encodeURIComponent(code);
- const name=vault?.name||'One Space';
- const message='You are invited to join the shared workspace "'+name+'" on One Space.\n\nJOIN AUTOMATICALLY (no username or password):\n'+inviteUrl.href+'\n\nOPEN THE APP NORMALLY (username and password):\n'+appUrl+'\n\nWorkspace access code: *'+code+'*\n\nThe invitation link opens the app and joins this workspace automatically. The regular app link opens the usual sign-in screen.';
+ const name=vault?.name||'OneSpace';
+ const message='You are invited to join the shared workspace "'+name+'" on OneSpace.\n\nJOIN AUTOMATICALLY (no username or password):\n'+inviteUrl.href+'\n\nOPEN THE APP NORMALLY (username and password):\n'+appUrl+'\n\nWorkspace access code: *'+code+'*\n\nThe invitation link opens the app and joins this workspace automatically. The regular app link opens the usual sign-in screen.';
  return {appUrl,inviteUrl:inviteUrl.href,name,code,message};
 }
 function updateInviteButtons(enabled){
@@ -265,10 +265,10 @@ $('copy-code').onclick=async()=>{const code=$('vault-code').textContent;if(!code
 
 $('share-invite-native').onclick=async()=>{
  const invite=getWorkspaceInvite();if(!invite){msg('share-message','Load or reset the workspace code before sharing.');return}
- if(navigator.share){try{await navigator.share({title:'Join '+invite.name+' on One Space',text:invite.message,url:invite.inviteUrl})}catch(error){if(error.name!=='AbortError')msg('share-message','Could not open the share sheet. Use WhatsApp or Email below.')}}else{try{await navigator.clipboard.writeText(invite.message);msg('share-message','Invite copied. Paste it into any messaging app.')}catch{msg('share-message','Sharing is not supported on this browser. Use WhatsApp or Email below.')}}
+ if(navigator.share){try{await navigator.share({title:'Join '+invite.name+' on OneSpace',text:invite.message,url:invite.inviteUrl})}catch(error){if(error.name!=='AbortError')msg('share-message','Could not open the share sheet. Use WhatsApp or Email below.')}}else{try{await navigator.clipboard.writeText(invite.message);msg('share-message','Invite copied. Paste it into any messaging app.')}catch{msg('share-message','Sharing is not supported on this browser. Use WhatsApp or Email below.')}}
 };
 $('share-invite-whatsapp').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.open('https://wa.me/?text='+encodeURIComponent(invite.message),'_blank','noopener,noreferrer')};
-$('share-invite-email').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.location.href='mailto:?subject='+encodeURIComponent('Join '+invite.name+' on One Space')+'&body='+encodeURIComponent(invite.message)};
+$('share-invite-email').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.location.href='mailto:?subject='+encodeURIComponent('Join '+invite.name+' on OneSpace')+'&body='+encodeURIComponent(invite.message)};
 $('copy-invite').onclick=async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.message);msg('share-message','Full invite copied. You can paste it into any app.')}catch{msg('share-message','Clipboard access is unavailable here.')}};
 $('copy-workspace-invite-link')?.addEventListener('click',async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.inviteUrl);msg('share-message','Automatic workspace invitation link copied.')}catch{msg('share-message','Clipboard access is unavailable here.')}});
 $('copy-regular-app-link')?.addEventListener('click',async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.appUrl);msg('share-message','Regular app link copied. It opens username/password sign-in.')}catch{msg('share-message','Clipboard access is unavailable here.')}});
@@ -450,7 +450,7 @@ $('main-search').oninput=()=>{
 async function downloadFolderArchive(folderId,folderName){
  try{const {default:JSZip}=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');const zip=new JSZip(),ids=new Set([folderId]);let changed=true;while(changed){changed=false;folderRows.forEach(f=>{if(f.parent_id&&ids.has(f.parent_id)&&!ids.has(f.id)){ids.add(f.id);changed=true}})}const files=mediaRows.filter(m=>ids.has(m.folder_id));if(!files.length){msg('folder-message','This folder has no files to save yet.');return}for(const item of files){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,600);if(error||!data?.signedUrl)throw error||new Error('Could not prepare '+item.file_name);const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Could not download '+item.file_name);const path=[];let cursor=folderRows.find(f=>f.id===item.folder_id);while(cursor){path.unshift(cursor.name);cursor=folderRows.find(f=>f.id===cursor.parent_id)}zip.file([...path,item.file_name].join('/'),await response.blob())}const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(folderName||'folder').replace(/[^a-z0-9-_]/gi,'_')+'.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);msg('folder-message','Folder download started.')}catch(err){msg('folder-message','Could not save folder: '+(err.message||'Unknown error'))}
 }
-function shareFolder(folder){const text='Shared folder: '+folder.name+' in '+(vault?.name||'One Space')+'\nOpen One Space: '+location.href;if(navigator.share)navigator.share({title:folder.name,text}).catch(()=>{});else navigator.clipboard?.writeText(text).then(()=>msg('folder-message','Folder details copied to clipboard.')).catch(()=>msg('folder-message','Sharing is not available on this device.'))}
+function shareFolder(folder){const text='Shared folder: '+folder.name+' in '+(vault?.name||'OneSpace')+'\nOpen OneSpace: '+location.href;if(navigator.share)navigator.share({title:folder.name,text}).catch(()=>{});else navigator.clipboard?.writeText(text).then(()=>msg('folder-message','Folder details copied to clipboard.')).catch(()=>msg('folder-message','Sharing is not available on this device.'))}
 function folderMenu(folder){const wrap=document.createElement('div');wrap.className='item-menu-wrap';const trigger=document.createElement('button');trigger.type='button';trigger.className='dots-button';trigger.textContent='⋯';trigger.setAttribute('aria-label','Folder actions');const menu=document.createElement('div');menu.className='item-menu hidden';[['Cut','cut'],['Copy','copy'],['Share','share'],['Save to this device','save'],['Delete','delete']].forEach(([label,action])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className=action==='delete'?'menu-danger':'';b.onclick=e=>{e.stopPropagation();menu.classList.add('hidden');if(action==='share')shareFolder(folder);if(action==='save')downloadFolderArchive(folder.id,folder.name);if(action==='delete')deleteFolder(folder.id)};menu.append(b)});trigger.onclick=e=>{e.stopPropagation();document.querySelectorAll('.item-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});menu.classList.toggle('hidden');if(!menu.classList.contains('hidden'))placeActionMenu(menu,trigger)};wrap.append(trigger,menu);return wrap}
 document.addEventListener('click',event=>{if(!event.target.closest('.item-menu-wrap'))document.querySelectorAll('.item-menu').forEach(menu=>menu.classList.add('hidden'))});
 function placeActionMenu(menu,trigger){const rect=trigger.getBoundingClientRect();if(menu.parentElement!==document.body)document.body.append(menu);menu.style.position='fixed';menu.style.zIndex='10000';menu.style.left='auto';menu.style.right='auto';menu.style.top='auto';menu.style.bottom='auto';const width=Math.min(230,window.innerWidth-24);menu.style.width=width+'px';menu.style.minWidth=width+'px';const estimatedHeight=menu.querySelectorAll('button').length*52+18;const left=Math.max(12,Math.min(window.innerWidth-width-12,rect.right-width));const top=rect.bottom+8+estimatedHeight<window.innerHeight?rect.bottom+8:Math.max(12,rect.top-estimatedHeight-8);menu.style.left=left+'px';menu.style.top=top+'px'}
@@ -503,7 +503,7 @@ async function shareSelectedFiles(items){
  try{
   const links=[];
   for(const item of items){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);if(error||!data?.signedUrl)throw error||new Error('Could not create a secure link for '+item.file_name);links.push(item.file_name+': '+data.signedUrl)}
-  const text='Shared files from '+(vault?.name||'One Space')+':\n'+links.join('\n');
+  const text='Shared files from '+(vault?.name||'OneSpace')+':\n'+links.join('\n');
   if(navigator.share)await navigator.share({title:'Shared files',text});else{await navigator.clipboard.writeText(text);msg('folder-message','Secure links for '+items.length+' files copied.')}
  }catch(err){if(err.name!=='AbortError')msg('folder-message','Could not share selected files: '+(err.message||'Unknown error'))}
 }
@@ -637,7 +637,7 @@ async function consumeIncomingSharedFiles(){
   await uploadFiles(files);
   await new Promise((resolve,reject)=>{const tx=db.transaction('incoming','readwrite');tx.objectStore('incoming').delete('pending');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
   db.close();
- }catch(error){console.warn('Could not process incoming shared files:',error);msg('upload-message','Files were shared to One Space but could not be imported yet. Reopen the app and try again.')}
+ }catch(error){console.warn('Could not process incoming shared files:',error);msg('upload-message','Files were shared to OneSpace but could not be imported yet. Reopen the app and try again.')}
 }
 async function uploadFiles(fileList){
  if(!vault){msg('upload-message','Open or create a workspace before uploading.');return}
