@@ -38,7 +38,7 @@ end; $$;
 
 create or replace function public.request_onespace_workspace_access(p_token text)
 returns table(request_id uuid,workspace_name text,owner_name text,expires_at timestamptz)
-language plpgsql security definer set search_path=public as $$
+language plpgsql security definer set search_path=public,extensions as $
 declare l public.onespace_invite_links%rowtype; owner_display text; rid uuid;
 begin
  if auth.uid() is null then raise exception 'Sign in to your OneSpace account first'; end if;
@@ -88,7 +88,7 @@ begin
  return r.vault_id;
 end; $$;
 
-revoke all on function public.create_onespace_approval_invite(uuid) from public,anon;
+revoke all on function public.join_workspace_by_share_invite(text,text) from public,anon,authenticated;\nrevoke all on function public.create_onespace_approval_invite(uuid) from public,anon;
 revoke all on function public.request_onespace_workspace_access(text) from public,anon;
 revoke all on function public.list_onespace_access_requests(uuid) from public,anon;
 revoke all on function public.count_onespace_access_requests(uuid) from public,anon;
