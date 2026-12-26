@@ -353,3 +353,11 @@ button,.upload{cursor:pointer;font-family:inherit}
 /* v55: branded folder-sharing mark */
 .loading-mark{background:#fff!important;color:#245f9e!important;border:1px solid #dce8f5}
 .loading-mark svg{display:block;width:40px;height:40px}
+
+/* Cut/copy/paste file actions */
+.folder-tools{align-items:center;flex-wrap:wrap}
+.paste-button{min-height:42px;padding:0 18px!important;white-space:nowrap}
+.paste-button:disabled{opacity:.48;cursor:not-allowed}
+.memory.is-cut{opacity:.48;outline:2px dashed #679bd8;outline-offset:2px}
+.memory.is-cut .memory-info b::before{content:'CUT · ';color:#24558a;font-size:10px;letter-spacing:.06em}
+@media(max-width:650px){.folder-tools .paste-button{flex:0 0 auto}.folder-tools .search-field{min-width:100%;order:2}.folder-tools select{flex:1}}
