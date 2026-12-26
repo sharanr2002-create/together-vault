@@ -211,7 +211,7 @@ function getWorkspaceInvite(){
  const message='You are invited to request access to "'+name+'" on OneSpace.\n\nOpen this secure invitation link: '+approvalInviteUrl+'\n\nThe link expires in 15 minutes. Sign in or create your OneSpace account, then tap Request access. The workspace owner must approve your request before you can enter.';
  return {appUrl:approvalInviteUrl,inviteUrl:approvalInviteUrl,name,message};
 }
-function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-workspace-invite-link'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
+function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-workspace-invite-link','copy-share-id-value','copy-access-code-value'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
 function stopInviteCodeRefresh(){if(inviteCodePollTimer)clearInterval(inviteCodePollTimer);if(inviteCountdownTimer)clearInterval(inviteCountdownTimer);inviteCodePollTimer=null;inviteCountdownTimer=null}
 async function loadWorkspaceCode(){
  if(!vault)return;
@@ -219,14 +219,14 @@ async function loadWorkspaceCode(){
  const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
  if(error){msg('share-message','Update the OneSpace approval-invites SQL migration in Supabase, then reopen Share workspace.');return}
  const row=Array.isArray(data)?data[0]:null;if(!row?.invite_token||!row?.share_id||!row?.access_code){msg('share-message','Could not create the invitation link.');return}
- const url=new URL('./',window.location.href);url.search='';url.searchParams.set('invite',row.invite_token);url.searchParams.set('shared_id',row.share_id);url.searchParams.set('code',row.access_code);url.hash='shared-access';
+ $('share-display-id').textContent=row.share_id;$('share-display-code').textContent=row.access_code;const url=new URL('./',window.location.href);url.search='';url.searchParams.set('invite',row.invite_token);url.searchParams.set('shared_id',row.share_id);url.searchParams.set('code',row.access_code);url.hash='shared-access';
  approvalInviteUrl=url.href;approvalInviteExpiry=new Date(row.expires_at);$('workspace-invite-link').textContent=approvalInviteUrl;updateInviteButtons(true);
  msg('share-message','Shared ID '+row.share_id+' and code '+row.access_code+' are included. This exact code stays valid for 15 minutes for this link, even after the normal 3-minute rotation. Owner approval is required.');
 }
 $('share-vault').onclick=async()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');hide('shared-access-panel');show('share-panel');await loadWorkspaceCode()};
 $('copy-code')?.classList.add('hidden');$('copy-share-id')?.classList.add('hidden');
 $('copy-invite').onclick=async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.message);msg('share-message','Invitation copied.')}catch{msg('share-message','Clipboard unavailable.')}};
-$('copy-workspace-invite-link')?.addEventListener('click',async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.inviteUrl);msg('share-message','15-minute invitation link copied.')}catch{msg('share-message','Clipboard unavailable.')}});
+$('copy-share-id-value')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('share-display-id').textContent);msg('share-message','Shared ID copied.')}catch{msg('share-message','Clipboard unavailable.')}});$('copy-access-code-value')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('share-display-code').textContent);msg('share-message','8-digit access code copied.')}catch{msg('share-message','Clipboard unavailable.')}});$('copy-workspace-invite-link')?.addEventListener('click',async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.inviteUrl);msg('share-message','15-minute invitation link copied.')}catch{msg('share-message','Clipboard unavailable.')}});
 $('share-invite-native').onclick=async()=>{const v=getWorkspaceInvite();if(!v)return;if(navigator.share){try{await navigator.share({title:'Join '+v.name+' on OneSpace',text:v.message,url:v.inviteUrl})}catch(e){if(e.name!=='AbortError')msg('share-message','Sharing unavailable.')}}else{try{await navigator.clipboard.writeText(v.message);msg('share-message','Invitation copied.')}catch{msg('share-message','Sharing unavailable.')}}};
 $('share-invite-whatsapp').onclick=()=>{const v=getWorkspaceInvite();if(v)window.open('https://wa.me/?text='+encodeURIComponent(v.message),'_blank','noopener,noreferrer')};
 $('share-invite-email').onclick=()=>{const v=getWorkspaceInvite();if(v)window.location.href='mailto:?subject='+encodeURIComponent('OneSpace invitation: '+v.name)+'&body='+encodeURIComponent(v.message)};
