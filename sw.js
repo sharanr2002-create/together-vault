@@ -1,4 +1,4 @@
-const CACHE='together-space-pwa-v34';
+const CACHE='together-space-pwa-v35';
 const SHELL=['./','./index.html','./styles.css?v=34','./app.js?v=34','./manifest.webmanifest?v=34','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-pwa-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
