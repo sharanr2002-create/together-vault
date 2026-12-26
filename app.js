@@ -97,6 +97,7 @@ $('auth-toggle').addEventListener('click',event=>{
  setAuthMode(authMode==='signup'?'login':'signup');
 },true);
 setAuthMode('login');
+$('picker-login')?.addEventListener('click',()=>{authScreen();setAuthMode('login');window.scrollTo(0,0)});
 $('auth-submit').type='submit';$('auth-toggle').type='button';
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const field=$(button.dataset.togglePassword);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',visible?'Hide password':'Show password')});
 const loginEmail=username=>username.toLowerCase()+'@worktogether.invalid';
@@ -610,7 +611,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=74',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=75',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
