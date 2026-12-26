@@ -149,3 +149,6 @@ end;
 $$;
 revoke all on function public.create_private_vault(text,text) from public,anon;
 grant execute on function public.create_private_vault(text,text) to authenticated;
+
+-- Disable the old code-only join path: all new invitations require a Share ID and account.
+revoke all on function public.join_private_vault(text) from public,anon,authenticated;
