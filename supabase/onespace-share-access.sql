@@ -21,7 +21,7 @@ create unique index if not exists vault_profiles_share_id_uidx on public.vault_p
 alter table public.vault_profiles alter column share_id set default public.generate_onespace_share_id();
 
 create or replace function public.ensure_onespace_share_id()
-returns trigger language plpgsql set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
 begin
  if new.share_id is null or btrim(new.share_id)='' then
   new.share_id:=public.generate_onespace_share_id();
@@ -109,3 +109,21 @@ begin
 end; $$;
 select cron.schedule('together-space-rotate-invite-codes','*/3 * * * *',
  'select public.rotate_workspace_invite_codes();');
+
+-- New workspaces start with a server-stored numeric invite code and rotate automatically.
+create or replace function public.create_private_vault(p_name text,p_access_code text)
+returns uuid language plpgsql security definer set search_path=public,extensions as $$
+declare new_id uuid; initial_code text;
+begin
+ if auth.uid() is null then raise exception 'Please sign in first'; end if;
+ if length(trim(p_name)) not between 1 and 60 then raise exception 'Workspace name must be 1–60 characters'; end if;
+ if exists(select 1 from public.vault_members where user_id=auth.uid()) then raise exception 'This account already belongs to a workspace'; end if;
+ initial_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
+ insert into public.vaults(name,owner_id,access_code_hash) values(trim(p_name),auth.uid(),crypt(initial_code,gen_salt('bf'))) returning id into new_id;
+ insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(new_id,initial_code,true,now());
+ insert into public.vault_members(vault_id,user_id,role) values(new_id,auth.uid(),'owner');
+ return new_id;
+end;
+$$;
+revoke all on function public.create_private_vault(text,text) from public,anon;
+grant execute on function public.create_private_vault(text,text) to authenticated;
