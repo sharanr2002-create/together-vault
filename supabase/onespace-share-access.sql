@@ -1,5 +1,15 @@
 -- OneSpace permanent Share IDs and account-based workspace invitations.
 -- Run once in Supabase SQL Editor. Existing profiles, memberships and files are preserved.
+create extension if not exists pgcrypto;
+create extension if not exists pg_cron with schema pg_catalog;
+create table if not exists public.vault_access_codes (
+ vault_id uuid primary key references public.vaults(id) on delete cascade,
+ access_code text not null,
+ updated_at timestamptz not null default now(),
+ auto_rotate boolean not null default true
+);
+alter table public.vault_access_codes enable row level security;
+revoke all on public.vault_access_codes from anon,authenticated;
 
 create or replace function public.generate_onespace_share_id()
 returns text language plpgsql volatile
@@ -18,7 +28,6 @@ alter table public.vault_profiles add column if not exists share_id text;
 update public.vault_profiles set share_id=public.generate_onespace_share_id() where share_id is null;
 alter table public.vault_profiles alter column share_id set not null;
 create unique index if not exists vault_profiles_share_id_uidx on public.vault_profiles(share_id);
-alter table public.vault_profiles alter column share_id set default public.generate_onespace_share_id();
 
 create or replace function public.ensure_onespace_share_id()
 returns trigger language plpgsql security definer set search_path=public as $
@@ -32,6 +41,19 @@ $$;
 drop trigger if exists vault_profiles_share_id_trigger on public.vault_profiles;
 create trigger vault_profiles_share_id_trigger before insert on public.vault_profiles
 for each row execute function public.ensure_onespace_share_id();
+
+-- Initialize codes for any older workspace not yet in the invite-code registry.
+do $
+declare v record; new_code text;
+begin
+ for v in select id from public.vaults where not exists(select 1 from public.vault_access_codes c where c.vault_id=public.vaults.id)
+ loop
+  new_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
+  update public.vaults set access_code_hash=crypt(new_code,gen_salt('bf')) where id=v.id;
+  insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(v.id,new_code,true,now());
+ end loop;
+end;
+$;
 
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
