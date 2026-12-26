@@ -139,7 +139,7 @@ function getWorkspaceInvite(){
  if(!code||['Loading…','Not available','Unable to load code'].includes(code))return null;
  const appUrl=new URL('./',window.location.href).href;
  const name=vault?.name||'Together Space';
- const message='You are invited to join the shared workspace "'+name+'" on Together Space.\\n\\nOpen the app: '+appUrl+'\\nWorkspace access code: '+code+'\\n\\nOpen the app, choose Join workspace, and enter this code.';
+ const message='You are invited to join the shared workspace "'+name+'" on Together Space.\n\nOpen the app: '+appUrl+'\nWorkspace access code: *'+code+'*\n\nOpen the app, choose Join workspace, and enter this code.';
  return {appUrl,name,code,message};
 }
 function updateInviteButtons(enabled){
