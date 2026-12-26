@@ -537,3 +537,59 @@ button,.upload{cursor:pointer;font-family:inherit}
  #folder-view .folder-title-row .folder-actions>*{height:40px!important;min-height:40px!important;padding:0 9px!important;font-size:12px!important}
  #folder-view .folder-title-row .folder-actions #folder-more-actions{width:40px!important;min-width:40px!important;padding:0!important}
 }
+
+
+/* v81: responsive folder header controls — compact on phones, balanced on desktop. */
+#folder-view .folder-title-row{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:18px!important;flex-wrap:nowrap!important;width:100%;min-width:0;
+}
+#folder-view .folder-title-row>div:first-child{flex:1 1 auto!important;min-width:0}
+#folder-view .folder-title-row h2{overflow-wrap:anywhere}
+#folder-view .folder-title-row .folder-actions{
+ display:flex!important;flex:0 0 auto!important;flex-direction:row!important;
+ align-items:center!important;justify-content:flex-end!important;gap:9px!important;
+ flex-wrap:nowrap!important;width:auto!important;min-width:0;
+}
+#folder-view .folder-title-row .folder-actions>*{
+ box-sizing:border-box!important;display:inline-flex!important;flex:0 1 auto!important;
+ align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:0!important;max-width:160px!important;
+ height:42px!important;min-height:42px!important;margin:0!important;
+ padding:0 15px!important;border-radius:10px!important;
+ font-size:13px!important;line-height:1.1!important;white-space:nowrap!important;
+ text-align:center!important;
+}
+#folder-view .folder-title-row .folder-actions .upload{overflow:hidden!important}
+#folder-view .folder-title-row .folder-actions #folder-more-actions{
+ flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+ max-width:42px!important;padding:0!important;
+}
+#folder-view .folder-title-row .folder-actions #folder-more-actions svg{width:20px;height:20px;display:block}
+@media(max-width:650px){
+ #folder-view .folder-title-row{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:12px!important;margin:6px 0 16px!important;
+ }
+ #folder-view .folder-title-row>div:first-child{width:100%;flex:0 0 auto!important}
+ #folder-view .folder-title-row h2{font-size:23px!important;line-height:1.2}
+ #folder-view .folder-title-row .folder-actions{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px!important;
+  align-items:stretch!important;justify-content:stretch!important;
+  gap:8px!important;width:100%!important;max-width:100%!important;
+ }
+ #folder-view .folder-title-row .folder-actions>*{
+  display:flex!important;width:100%!important;min-width:0!important;max-width:none!important;
+  height:42px!important;min-height:42px!important;padding:0 6px!important;
+  font-size:12px!important;border-radius:9px!important;
+ }
+ #folder-view .folder-title-row .folder-actions #folder-more-actions{
+  width:42px!important;min-width:42px!important;max-width:42px!important;
+  padding:0!important;
+ }
+}
+@media(min-width:651px){
+ #folder-view .folder-title-row .folder-actions>*{min-width:112px}
+ #folder-view .folder-title-row .folder-actions #folder-more-actions{min-width:42px}
+ #folder-view .folder-title-row{padding:4px 0 8px}
+}
