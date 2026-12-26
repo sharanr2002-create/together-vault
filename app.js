@@ -424,6 +424,12 @@ $('bulk-copy')?.addEventListener('click',()=>setFilesClipboard(visibleFolderRows
 $('bulk-cut')?.addEventListener('click',()=>setFilesClipboard(visibleFolderRows().filter(x=>selectedFileIds.has(x.id)),'cut'));
 $('bulk-delete')?.addEventListener('click',()=>deleteSelectedFiles(visibleFolderRows().filter(x=>selectedFileIds.has(x.id))));
 document.addEventListener('click',e=>{if(!e.target.closest('#folder-more-actions')&&!e.target.closest('.folder-actions-menu'))document.querySelectorAll('.folder-actions-menu').forEach(m=>m.remove())});
+// Tapping an empty area in the folder clears multi-selection and restores the normal view.
+document.addEventListener('click',event=>{
+ if(!selectionMode||currentView!=='folder'||!event.target.closest('#folder-view'))return;
+ if(event.target.closest('.memory,button,input,select,textarea,a,.item-menu,.file-context-menu,#bulk-actions,#folder-more-actions'))return;
+ setSelectionMode(false);
+});
 
 function clearSearch(inputId,resultsId){$(inputId).value='';if(resultsId)$(resultsId).classList.add('hidden');render();$(inputId).focus()}
 $('clear-main-search').onclick=()=>clearSearch('main-search','main-search-results');$('clear-folder-search').onclick=()=>clearSearch('folder-search');
