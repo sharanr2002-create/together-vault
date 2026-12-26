@@ -26,7 +26,8 @@ revoke all on public.onespace_access_requests from anon,authenticated;
 
 alter table public.onespace_invite_links add column if not exists share_id text;
 alter table public.onespace_invite_links add column if not exists access_code text;
-create or replace function public.create_onespace_approval_invite(p_vault_id uuid)
+drop function if exists public.create_onespace_approval_invite(uuid);
+create function public.create_onespace_approval_invite(p_vault_id uuid)
 returns table(invite_token text,share_id text,access_code text,expires_at timestamptz)
 language plpgsql security definer set search_path=public,extensions as $$
 declare raw_token text; expiry timestamptz; sid text; code text;
