@@ -829,3 +829,8 @@ body[data-theme="graphite"] .workspace-tile-open{
 
 /* OneSpace approval-request indicators */
 .profile-request-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#123f91;vertical-align:middle;margin:0 3px}.profile-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:12px;background:#123f91;color:white;font-size:12px}.access-request-row{gap:12px;align-items:center}.access-request-actions{display:flex;gap:7px;flex-wrap:wrap}.access-request-actions button{min-height:36px;padding:7px 12px}
+
+/* Keep a completed invitation request visibly calm; never turn the button black. */
+#shared-access-submit.request-sent,#shared-access-submit.request-sent:disabled,#shared-access-submit.request-sent:hover,#shared-access-submit.request-sent:focus{background:#e7f4ed!important;border-color:#b8ddc8!important;color:#17633a!important;opacity:1!important;box-shadow:none!important;outline:none!important;cursor:default!important}
+#shared-access-submit:focus-visible{outline:3px solid #c8def7;outline-offset:2px}
+#share-access-requests{margin-top:22px}
