@@ -2,30 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL='https://bojgmkriyollocqztztj.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_74O9VaxbxfVvDLDYKKt3vA_rEaeQtDE';
 const BUCKET='vault-media';
-let authDbPromise;
-function openAuthDb(){
- if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB unavailable'));
- if(!authDbPromise)authDbPromise=new Promise((resolve,reject)=>{
-  const request=indexedDB.open('together-space-session-store',1);
-  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('sessions'))request.result.createObjectStore('sessions')};
-  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open session storage'));
- });
- return authDbPromise;
-}
-async function authStoreRequest(mode,key,value){
- const db=await openAuthDb();
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('sessions', 'readwrite'), store=tx.objectStore('sessions');
-  const request=mode==='get'?store.get(key):mode==='set'?store.put(value,key):store.delete(key);
-  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
- });
-}
-const persistentAuthStorage={
- async getItem(key){try{const saved=await authStoreRequest('get',key);if(typeof saved==='string')return saved}catch{}try{return window.localStorage.getItem(key)}catch{return null}},
- async setItem(key,value){try{window.localStorage.setItem(key,value)}catch{}try{await authStoreRequest('set',key,value)}catch{}},
- async removeItem(key){try{window.localStorage.removeItem(key)}catch{}try{await authStoreRequest('delete',key)}catch{}}
-};
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:persistentAuthStorage}});
+const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 const $=id=>document.getElementById(id);let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='login',workspaceRows=[],currentView='home';
 function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}
 function authScreen(){hide('auth-loading');show('auth');hide('setup');hide('gallery')}
@@ -106,16 +83,25 @@ $('auth-submit').type='submit';$('auth-toggle').type='button';
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const field=$(button.dataset.togglePassword);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',visible?'Hide password':'Show password')});
 const loginEmail=username=>username.toLowerCase()+'@worktogether.invalid';
 $('auth-form').onsubmit=async e=>{e.preventDefault();if($('auth-submit').disabled)return;const name=$('display-name').value.trim(),username=$('username').value.trim().toLowerCase(),password=$('password').value;if(username.length<3||password.length<8){msg('auth-message','Enter a valid username and a password of at least 8 characters.');return}$('auth-submit').disabled=true;try{msg('auth-message',authMode==='signup'?'Creating account…':'Signing in…');let data,error;if(authMode==='signup'){({data,error}=await sb.auth.signUp({email:loginEmail(username),password,options:{data:{username,display_name:name}}}));if(error)throw error;if(!data.session){throw new Error('Account created, but Supabase email confirmation is enabled. Turn off email confirmations in Supabase Authentication settings, then try again.')}const {error:pe}=await sb.from('vault_profiles').insert({user_id:data.user.id,display_name:name,username});if(pe)throw pe}else{({data,error}=await sb.auth.signInWithPassword({email:loginEmail(username),password}));if(error)throw error;const {data:p,error:pe}=await sb.from('vault_profiles').select('display_name,username').eq('user_id',data.user.id).maybeSingle();if(pe)throw pe;if(!p)throw new Error('This account profile is missing. Contact the workspace owner.')}await route(data.user)}catch(err){msg('auth-message',err.message.includes('duplicate key')?'That username is already registered. Choose Sign in instead.':err.message)}finally{$('auth-submit').disabled=false}};
+let sessionRestoreFinished=false;
 async function restoreSavedSession(){
- try{
+ const attempt=(async()=>{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
   if(data.session)await route(data.session.user);
   else{authScreen();setAuthMode('login')}
- }catch(error){
-  authScreen();
-  msg('auth-message','Your saved sign-in could not be restored: '+(error?.message||'Please sign in again.'));
- }
+ })();
+ const timeout=new Promise(resolve=>setTimeout(()=>{
+  if(!sessionRestoreFinished){
+   authScreen();setAuthMode('login');
+   msg('auth-message','Session check is taking too long. You can sign in below; your saved files remain safe.');
+  }
+  resolve();
+ },6000));
+ try{await Promise.race([attempt,timeout])}
+ catch(error){authScreen();setAuthMode('login');msg('auth-message','Could not restore sign-in: '+(error?.message||'Please sign in again.'))}
+ finally{sessionRestoreFinished=true}
+ attempt.catch(error=>{if(!profile){authScreen();setAuthMode('login');msg('auth-message','Session recovery failed: '+(error?.message||'Please sign in again.'))}});
 }
 restoreSavedSession();
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){profile=null;vault=null;workspaceRows=[];authScreen();setAuthMode('login')}});
