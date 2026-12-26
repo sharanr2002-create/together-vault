@@ -326,3 +326,14 @@ button,.upload{cursor:pointer;font-family:inherit}
 .document-preview.has-pdf{display:block!important;padding:0!important;background:#fff!important}
 .document-preview .pdf-preview-canvas{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
 .document-preview.pdf-preview-failed{display:grid!important;place-items:center!important;background:#eaf3ff!important}
+
+
+/* v52: upload emphasis and a soft-blue Browse folders heading strip */
+.home-intro{background:#eef6ff;border:1px solid #d9e9fb;border-radius:12px;padding:16px 18px;margin:28px 0 18px}
+.upload,.upload.primary{background:#c9def7!important;border:1px solid #a9c9ed!important;color:#174a86!important;font-weight:700!important}
+.upload:hover,.upload.primary:hover{background:#b8d3f2!important;border-color:#96bce7!important;color:#123f78!important}
+.document-preview{height:210px!important;min-height:210px!important;position:relative;overflow:hidden}
+.document-preview.has-pdf{background:#fff!important}
+.document-preview .pdf-preview-canvas{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center top!important}
+.document-preview.pdf-rendered .document-preview-icon{display:none!important}
+@media(max-width:650px){.home-intro{padding:13px;gap:10px}.home-intro .upload{white-space:normal;min-height:42px;padding:0 10px}.document-preview{height:180px!important;min-height:180px!important}}
