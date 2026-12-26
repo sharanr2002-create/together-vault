@@ -216,9 +216,9 @@ function closeFileContextMenu(){document.querySelector('.file-context-menu')?.re
 function showFileContextMenu(x,y,item){
  closeFileContextMenu();
  const menu=document.createElement('div');menu.className='file-context-menu';
- const add=(label,action)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeFileContextMenu();if(action==='cut'||action==='copy')setFileClipboard(item,action);else if(action==='paste')pasteFile();else if(action==='device-paste')pasteExternalClipboardFiles()};menu.append(button)};
+ const add=(label,action)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeFileContextMenu();if(action==='cut'||action==='copy')setFileClipboard(item,action);else if(action==='paste')pasteFile();};menu.append(button)};
  if(item){add('✂ Cut','cut');add('▣ Copy','copy')}
- else {if(fileClipboard)add(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste from Together Space','paste');add('▣ Paste from Files / Photos','device-paste')}
+ else if(fileClipboard){add(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste from Together Space','paste')}else{return}
  menu.style.left=Math.max(8,Math.min(x,window.innerWidth-190))+'px';
  menu.style.top=Math.max(8,Math.min(y,window.innerHeight-120))+'px';
  document.body.append(menu);
@@ -271,67 +271,6 @@ document.addEventListener('keydown',e=>{
  }
 });
 
-async function pasteExternalClipboardFiles(){
- try{
-  if(!navigator.clipboard?.read)throw new Error('Your browser does not allow reading copied files here. Use the device Share or Upload option instead.');
-  const clipboardItems=await navigator.clipboard.read(),files=[];
-  for(const item of clipboardItems){
-   for(const type of item.types||[]){
-    if(!type.startsWith('image/')&&!type.startsWith('video/')&&!type.startsWith('audio/')&&!type.includes('pdf')&&!type.startsWith('application/'))continue;
-    try{
-     const blob=await item.getType(type);
-     if(!blob||!blob.size)continue;
-     const ext=type==='image/jpeg'?'jpg':type==='image/heic'?'heic':type==='image/png'?'png':type==='image/webp'?'webp':type==='application/pdf'?'pdf':type==='video/quicktime'?'mov':type==='video/mp4'?'mp4':type==='audio/mpeg'?'mp3':'bin';
-     files.push(new File([blob],'Pasted-'+(files.length+1)+'.'+ext,{type:blob.type||type,lastModified:Date.now()}));
-    }catch(err){console.warn('Clipboard item unavailable:',type,err)}
-   }
-  }
-  if(!files.length)throw new Error('No copied photo, video, audio or document was provided by the device clipboard. Some iPhone apps copy only a link, not the original file.');
-  await uploadFiles(files);
- }catch(err){msg('folder-message','Paste unavailable: '+(err?.message||'Clipboard access was denied.'));msg('upload-message','Paste unavailable: '+(err?.message||'Clipboard access was denied.'))}
-}
-document.addEventListener('paste',e=>{
- if(currentView!=='folder'||!vault)return;
- if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;
- const files=[];
- for(const file of Array.from(e.clipboardData?.files||[]))files.push(file);
- for(const item of Array.from(e.clipboardData?.items||[])){
-  if(item.kind==='file'){
-   const file=item.getAsFile();if(file&&!files.some(x=>x===file))files.push(file);
-  }
- }
- if(files.length){e.preventDefault();uploadFiles(files)}
-});
-
-$('folder-search').oninput=render;$('folder-sort').onchange=render;
-function clearSearch(inputId,resultsId){$(inputId).value='';if(resultsId)$(resultsId).classList.add('hidden');render();$(inputId).focus()}
-$('clear-main-search').onclick=()=>clearSearch('main-search','main-search-results');$('clear-folder-search').onclick=()=>clearSearch('folder-search');
-$('main-search').oninput=()=>{
- const q=$('main-search').value.trim().toLowerCase(), box=$('main-search-results');
- box.replaceChildren();
- if(!q){box.classList.add('hidden');return;}
- const matches=mediaRows.filter(item=>(item.file_name||'').toLowerCase().includes(q));
- box.classList.remove('hidden');
- if(!matches.length){const p=document.createElement('p');p.className='empty-search';p.textContent='No matching files found.';box.append(p);return;}
- matches.slice(0,30).forEach(item=>{
-  const button=document.createElement('button');button.type='button';button.className='search-result';
-  const name=document.createElement('b');name.textContent=item.file_name;
-  const meta=document.createElement('small');meta.textContent=({images:'Photo',videos:'Video',audio:'Audio',documents:'Document'})[fileCategory(item)]+' · '+new Date(item.created_at).toLocaleDateString();
-  button.append(name,meta);button.onclick=()=>{openFolder(fileCategory(item));openMedia(item)};box.append(button);
- });
-};
-async function downloadFolderArchive(folderId,folderName){
- try{const {default:JSZip}=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');const zip=new JSZip(),ids=new Set([folderId]);let changed=true;while(changed){changed=false;folderRows.forEach(f=>{if(f.parent_id&&ids.has(f.parent_id)&&!ids.has(f.id)){ids.add(f.id);changed=true}})}const files=mediaRows.filter(m=>ids.has(m.folder_id));if(!files.length){msg('folder-message','This folder has no files to save yet.');return}for(const item of files){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,600);if(error||!data?.signedUrl)throw error||new Error('Could not prepare '+item.file_name);const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Could not download '+item.file_name);const path=[];let cursor=folderRows.find(f=>f.id===item.folder_id);while(cursor){path.unshift(cursor.name);cursor=folderRows.find(f=>f.id===cursor.parent_id)}zip.file([...path,item.file_name].join('/'),await response.blob())}const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(folderName||'folder').replace(/[^a-z0-9-_]/gi,'_')+'.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);msg('folder-message','Folder download started.')}catch(err){msg('folder-message','Could not save folder: '+(err.message||'Unknown error'))}
-}
-function shareFolder(folder){const text='Shared folder: '+folder.name+' in '+(vault?.name||'Together Space')+'\nOpen Together Space: '+location.href;if(navigator.share)navigator.share({title:folder.name,text}).catch(()=>{});else navigator.clipboard?.writeText(text).then(()=>msg('folder-message','Folder details copied to clipboard.')).catch(()=>msg('folder-message','Sharing is not available on this device.'))}
-function folderMenu(folder){const wrap=document.createElement('div');wrap.className='item-menu-wrap';const trigger=document.createElement('button');trigger.type='button';trigger.className='dots-button';trigger.textContent='⋯';trigger.setAttribute('aria-label','Folder actions');const menu=document.createElement('div');menu.className='item-menu hidden';[['Cut','cut'],['Copy','copy'],['Share','share'],['Save to this device','save'],['Delete','delete']].forEach(([label,action])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className=action==='delete'?'menu-danger':'';b.onclick=e=>{e.stopPropagation();menu.classList.add('hidden');if(action==='share')shareFolder(folder);if(action==='save')downloadFolderArchive(folder.id,folder.name);if(action==='delete')deleteFolder(folder.id)};menu.append(b)});trigger.onclick=e=>{e.stopPropagation();document.querySelectorAll('.item-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});menu.classList.toggle('hidden');if(!menu.classList.contains('hidden'))placeActionMenu(menu,trigger)};wrap.append(trigger,menu);return wrap}
-document.addEventListener('click',event=>{if(!event.target.closest('.item-menu-wrap'))document.querySelectorAll('.item-menu').forEach(menu=>menu.classList.add('hidden'))});
-function placeActionMenu(menu,trigger){const rect=trigger.getBoundingClientRect();if(menu.parentElement!==document.body)document.body.append(menu);menu.style.position='fixed';menu.style.zIndex='10000';menu.style.left='auto';menu.style.right='auto';menu.style.top='auto';menu.style.bottom='auto';const width=Math.min(230,window.innerWidth-24);menu.style.width=width+'px';menu.style.minWidth=width+'px';const estimatedHeight=menu.querySelectorAll('button').length*52+18;const left=Math.max(12,Math.min(window.innerWidth-width-12,rect.right-width));const top=rect.bottom+8+estimatedHeight<window.innerHeight?rect.bottom+8:Math.max(12,rect.top-estimatedHeight-8);menu.style.left=left+'px';menu.style.top=top+'px'}
-function fileMenu(item){const wrap=document.createElement('div');wrap.className='item-menu-wrap';const trigger=document.createElement('button');trigger.type='button';trigger.className='dots-button';trigger.textContent='⋯';trigger.setAttribute('aria-label','File actions');const menu=document.createElement('div');menu.className='item-menu hidden';[['Share','share'],['Save to this device','save'],['Delete','delete']].forEach(([label,action])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className=action==='delete'?'menu-danger':'';b.onclick=e=>{e.stopPropagation();menu.classList.add('hidden');if(action==='cut'||action==='copy')setFileClipboard(item,action);if(action==='share')shareMediaItem(item);if(action==='save')saveMediaToDevice(item);if(action==='delete')deleteMediaItem(item)};menu.append(b)});trigger.onclick=e=>{e.stopPropagation();document.querySelectorAll('.item-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden')});menu.classList.toggle('hidden');if(!menu.classList.contains('hidden'))placeActionMenu(menu,trigger)};wrap.append(trigger,menu);return wrap}
-async function shareMediaItem(item){try{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);if(error||!data?.signedUrl)throw error||new Error('Link unavailable');if(navigator.share)await navigator.share({title:item.file_name,url:data.signedUrl});else{await navigator.clipboard.writeText(data.signedUrl);msg('folder-message','Secure file link copied.')}}catch(err){if(err.name!=='AbortError')msg('folder-message','Could not share file: '+err.message)}}
-async function saveMediaToDevice(item){try{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,600);if(error||!data?.signedUrl)throw error||new Error('Could not prepare file');const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Download failed');const blob=await response.blob();const file=new File([blob],item.file_name,{type:item.media_type||blob.type||'application/octet-stream'});if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:item.file_name});msg('folder-message','Choose Save to Files or another destination in the share sheet.')}else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=item.file_name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);msg('folder-message','Download started. Check your device Downloads folder.')}}catch(err){if(err.name!=='AbortError')msg('folder-message','Could not save file: '+(err.message||'Unknown error'))}}
-function recentItems(){const newestUploads=[...mediaRows].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,5);const latestOpened=[...mediaRows].filter(x=>x.last_opened_at).sort((a,b)=>new Date(b.last_opened_at)-new Date(a.last_opened_at))[0];const unique=new Map(newestUploads.map(x=>[x.id,x]));if(latestOpened)unique.set(latestOpened.id,latestOpened);return [...unique.values()].sort((a,b)=>new Date(b.last_opened_at||b.created_at||0)-new Date(a.last_opened_at||a.created_at||0));}
-let fileClipboard=null;
 let pdfPreviewEnginePromise;
 function loadPdfPreviewEngine(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(pdfPreviewEnginePromise)return pdfPreviewEnginePromise;pdfPreviewEnginePromise=new Promise((resolve,reject)=>{const sources=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'];let index=0;const next=()=>{if(index>=sources.length){reject(new Error('PDF preview engine could not be loaded'));return}const script=document.createElement('script');script.src=sources[index++];script.onload=()=>{if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc='';resolve(window.pdfjsLib)}else next()};script.onerror=next;document.head.append(script)};next()});return pdfPreviewEnginePromise}
 async function renderPdfThumbnail(item,canvas,el){const fallback=()=>{el.classList.remove('pdf-rendered');el.classList.add('pdf-preview-failed');const badge=document.createElement('span');badge.className='document-preview-icon';badge.textContent='PDF';el.replaceChildren(badge)};try{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);if(error||!data?.signedUrl)throw error||new Error('Secure PDF link unavailable');const response=await fetch(data.signedUrl,{cache:'no-store'});if(!response.ok)throw new Error('PDF download failed ('+response.status+')');const bytes=await response.arrayBuffer();if(!bytes.byteLength)throw new Error('PDF file is empty');const pdfjs=await loadPdfPreviewEngine();const pdf=await pdfjs.getDocument({data:new Uint8Array(bytes),disableWorker:true,isEvalSupported:false,useWorkerFetch:false}).promise;const page=await pdf.getPage(1);const base=page.getViewport({scale:1});const rect=el.getBoundingClientRect();const targetWidth=Math.max(180,rect.width||300);const targetHeight=Math.max(150,rect.height||210);const pixelRatio=Math.min(2,window.devicePixelRatio||1);const scale=Math.min(targetWidth*pixelRatio/base.width,targetHeight*pixelRatio/base.height);const viewport=page.getViewport({scale:Math.max(.5,scale)});const context=canvas.getContext('2d',{alpha:false});canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.width='100%';canvas.style.height='100%';await page.render({canvasContext:context,viewport}).promise;el.dataset.pdfPages=String(pdf.numPages);el.classList.remove('pdf-preview-failed');el.classList.add('pdf-rendered')}catch(err){console.warn('PDF first-page preview failed:',item.file_name,err);fallback()}}
