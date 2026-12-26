@@ -842,3 +842,8 @@ body[data-theme="graphite"] .workspace-tile-open{
 .danger-button{min-height:44px;padding:10px 16px;border:1px solid #a92e35;border-radius:11px;background:#a92e35;color:#fff;font-weight:700}.danger-button:disabled{opacity:.55;cursor:wait}
 .member-transfer-button{min-height:36px;padding:7px 11px;border:1px solid #b9cde3;border-radius:9px;background:#edf5ff;color:#24558a;font-weight:650}
 .workspace-member-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.workspace-member-details{flex:1;min-width:130px}
+
+/* Compact install action on the login screen */
+.auth-install-link{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin:0;padding:0 2px;border:0;background:transparent;color:var(--blue);font:600 12px "DM Sans",sans-serif;line-height:1.2;border-radius:4px}
+.auth-install-link:hover{text-decoration:underline}
+.auth-install-link:focus-visible{outline:2px solid #8fb3da;outline-offset:3px}
