@@ -26,18 +26,39 @@ async function route(user){
 }
 function renderWorkspacePicker(){
  const host=$('workspace-list');host.replaceChildren();
- if(!workspaceRows.length){const p=document.createElement('p');p.className='muted';p.textContent='No workspaces yet. Create your first shared space.';host.append(p);return}
- workspaceRows.forEach(w=>{
-  const card=document.createElement('article');card.className='workspace-choice';
-  const open=document.createElement('button');open.type='button';open.className='workspace-choice-open';
-  const icon=document.createElement('span');icon.className='workspace-choice-icon';icon.textContent='∞';
-  const details=document.createElement('span');details.className='workspace-choice-details';
-  const name=document.createElement('b');name.textContent=w.name||'Untitled workspace';
+ if(!workspaceRows.length){
+  const p=document.createElement('p');p.className='muted';p.textContent='No workspaces yet. Create your first shared space.';host.append(p);return;
+ }
+ const totals=new Map();
+ workspaceRows.forEach(w=>{const key=(w.name||'Untitled workspace').trim().toLocaleLowerCase();totals.set(key,(totals.get(key)||0)+1)});
+ const seen=new Map();
+ workspaceRows.forEach((w,index)=>{
+  const rawName=(w.name||'Untitled workspace').trim()||'Untitled workspace';
+  const key=rawName.toLocaleLowerCase(),number=(seen.get(key)||0)+1;seen.set(key,number);
+  const displayName=totals.get(key)>1?(number===1?rawName:rawName+' '+number):rawName;
+  const card=document.createElement('article');card.className='workspace-tile';
+  const open=document.createElement('button');open.type='button';open.className='workspace-tile-open';open.setAttribute('aria-label','Open '+displayName);
+  const art=document.createElement('span');art.className='workspace-tile-art';
+  const glow=document.createElement('span');glow.className='workspace-tile-glow';
+  const mark=document.createElement('span');mark.className='workspace-tile-mark';mark.textContent='∞';
+  art.append(glow,mark);
+  const footer=document.createElement('span');footer.className='workspace-tile-footer';
+  const name=document.createElement('b');name.className='workspace-tile-name';name.textContent=displayName;
   const sub=document.createElement('small');sub.textContent='Shared workspace';
-  details.append(name,sub);const arrow=document.createElement('span');arrow.className='workspace-choice-arrow';arrow.textContent='›';
-  open.append(icon,details,arrow);open.onclick=()=>enterWorkspace(w.id);
-  const rename=document.createElement('button');rename.type='button';rename.className='workspace-choice-rename';rename.textContent='Rename';
-  rename.onclick=async()=>{const next=prompt('Rename this workspace:',w.name||'');if(next===null)return;const value=next.trim();if(!value){alert('Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name:value}).eq('id',w.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The change was not confirmed. Check workspace rename permissions in Supabase.');workspaceRows=workspaceRows.map(item=>item.id===w.id?{...item,name:data.name}:item);if(vault?.id===w.id)vault={...vault,name:data.name};$('workspace-title').textContent=vault?.id===w.id?data.name:$('workspace-title').textContent;renderWorkspacePicker()}catch(err){alert('Could not rename workspace: '+err.message)}};
+  footer.append(name,sub);open.append(art,footer);open.onclick=()=>enterWorkspace(w.id);
+  const rename=document.createElement('button');rename.type='button';rename.className='workspace-tile-edit';rename.textContent='✎';rename.setAttribute('aria-label','Rename '+displayName);rename.title='Rename workspace';
+  rename.onclick=async event=>{
+   event.stopPropagation();
+   const next=prompt('Rename workspace:',rawName);if(next===null)return;
+   const value=next.trim();if(!value){alert('Workspace name cannot be empty.');return}
+   try{
+    const {data,error}=await sb.from('vaults').update({name:value}).eq('id',w.id).select('id,name').maybeSingle();
+    if(error)throw error;if(!data)throw new Error('The change was not confirmed. Check workspace rename permissions in Supabase.');
+    workspaceRows=workspaceRows.map(item=>item.id===w.id?{...item,name:data.name}:item);
+    if(vault?.id===w.id){vault={...vault,name:data.name};$('workspace-title').textContent=data.name}
+    renderWorkspacePicker();
+   }catch(err){alert('Could not rename workspace: '+(err.message||'Unknown error'))}
+  };
   card.append(open,rename);host.append(card);
  });
 }
@@ -214,7 +235,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=23',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=25',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
