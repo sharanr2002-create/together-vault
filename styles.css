@@ -216,3 +216,15 @@ button,.upload{cursor:pointer;font-family:inherit}
 .workspace-tile-delete:active{transform:scale(.94)}
 .picker-create{display:flex!important;align-items:center;justify-content:center;width:44px!important;min-width:44px;min-height:44px!important;height:44px;margin:14px auto 0!important;padding:0!important;border:1px solid #d9e5f2!important;border-radius:50%!important;background:#fff!important;color:#2865a4!important;box-shadow:0 3px 12px #17365b12;font-size:25px!important;line-height:1}
 @media(max-width:650px){.item-menu{right:0;left:auto;width:210px;min-width:210px;max-width:calc(100vw - 56px)}.item-menu button{min-height:46px;padding:12px 14px;font-size:14px}.workspace-tile-delete{width:32px;height:32px}}
+
+/* v28: workspace delete lives inside pencil menu; menus float above card edges */
+.workspace-tile-delete{display:none!important}
+.workspace-edit-wrap{position:absolute;top:21px;right:21px;z-index:20}
+.workspace-edit-wrap .workspace-tile-edit{position:static}
+.item-menu{position:fixed!important;z-index:10000!important;right:auto!important;bottom:auto!important;max-width:calc(100vw - 24px)!important;max-height:min(70vh,360px);overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box}
+.item-menu button{width:100%;min-width:0;white-space:normal!important;overflow:visible!important;overflow-wrap:break-word!important;word-break:normal!important;text-overflow:clip!important;min-height:48px;padding:13px 15px!important;line-height:1.35!important;font-size:14px!important}
+.memory{overflow:visible}
+.memory>img,.memory>video{border-radius:13px 13px 0 0}
+.memory-info{border-radius:0 0 13px 13px}
+.memory .item-menu-wrap{z-index:30}
+@media(max-width:650px){.workspace-edit-wrap{top:15px;right:15px}.workspace-edit-wrap .workspace-tile-edit{width:31px;height:31px}.item-menu{width:min(230px,calc(100vw - 24px))!important;min-width:min(230px,calc(100vw - 24px))!important}}
