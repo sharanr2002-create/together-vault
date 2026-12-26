@@ -1,12 +1,12 @@
-const CACHE='together-space-pwa-v33';
-const SHELL=['./','./index.html','./styles.css?v=33','./app.js?v=33','./manifest.webmanifest','./icon.svg'];
+const CACHE='together-space-pwa-v34';
+const SHELL=['./','./index.html','./styles.css?v=34','./app.js?v=34','./manifest.webmanifest?v=34','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-pwa-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;
  const url=new URL(request.url);if(url.origin!==self.location.origin)return;
- const fresh=request.mode==='navigate'||/\.(html|js|css)$/.test(url.pathname)||url.pathname.endsWith('/');
+ const fresh=request.mode==='navigate'||/\\.(html|js|css)$/.test(url.pathname)||url.pathname.endsWith('/');
  if(fresh){event.respondWith(fetch(new Request(request,{cache:'no-store'})).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}return response}).catch(()=>caches.match(request).then(cached=>cached||caches.match('./index.html'))));return}
  event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}return response})));
 });
