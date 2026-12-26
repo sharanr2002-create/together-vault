@@ -15,7 +15,7 @@ alter table public.vault_access_codes add column if not exists previous_code tex
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
 create or replace function public.generate_onespace_invite_code()
-returns text language plpgsql volatile set search_path=public as $
+returns text language plpgsql volatile set search_path=public as $$
 declare candidate text;
 begin
  loop
@@ -27,7 +27,7 @@ begin
  end loop;
  return candidate;
 end;
-$;
+$$;
 revoke all on function public.generate_onespace_invite_code() from public,anon,authenticated;
 
 create or replace function public.generate_onespace_share_id()
@@ -49,7 +49,7 @@ alter table public.vault_profiles alter column share_id set not null;
 create unique index if not exists vault_profiles_share_id_uidx on public.vault_profiles(share_id);
 
 create or replace function public.ensure_onespace_share_id()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
  if new.share_id is null or btrim(new.share_id)='' then
   new.share_id:=public.generate_onespace_share_id();
@@ -62,7 +62,7 @@ create trigger vault_profiles_share_id_trigger before insert on public.vault_pro
 for each row execute function public.ensure_onespace_share_id();
 
 -- Initialize codes for any older workspace not yet in the invite-code registry.
-do $
+do $$
 declare v record; new_code text;
 begin
  for v in select id from public.vaults where not exists(select 1 from public.vault_access_codes c where c.vault_id=public.vaults.id)
@@ -72,7 +72,7 @@ begin
   insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(v.id,new_code,true,now());
  end loop;
 end;
-$;
+$$;
 
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
