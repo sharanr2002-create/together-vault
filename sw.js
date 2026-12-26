@@ -1,5 +1,5 @@
-const CACHE='one-space-v91';
-const SHELL=['./','./index.html','./styles.css?v=v86','./app.js?v=v89','./manifest.webmanifest?v=90','./icon.svg'];
+const CACHE='one-space-v92';
+const SHELL=['./','./index.html','./styles.css?v=v87','./app.js?v=v89','./manifest.webmanifest?v=92','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith('together-space-')||key.startsWith('one-space-'))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
@@ -61,3 +61,5 @@ self.addEventListener('fetch',event=>{
 // v88 final deployment trigger for the multitone blue Together Space app icon.
 
 // v89: rebrand the installable PWA and all visible app copy to One Space.
+
+// v92: wordmark overline applies to PAC only; E remains unlined.
