@@ -761,3 +761,10 @@ body[data-theme="graphite"] .workspace-tile-open{
 #shared-access-panel{width:min(100%,560px);margin:24px auto;padding:clamp(18px,4vw,30px)}
 #shared-access-form{display:grid;gap:14px;margin-top:20px}
 #shared-access-code{letter-spacing:.18em;font-variant-numeric:tabular-nums}
+
+
+/* OneSpace workspace chooser: join and create actions stay outside individual workspaces. */
+.picker-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.picker-actions .picker-create{margin:0!important}
+.picker-join{min-height:44px;padding:0 18px;border-radius:12px;font-weight:650}
+@media(max-width:480px){.picker-actions{gap:10px}.picker-join{flex:1;min-width:0}}
