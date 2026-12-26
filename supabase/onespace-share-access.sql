@@ -58,7 +58,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists vault_profiles_share_id_trigger on public.vault_profiles;
 create trigger vault_profiles_share_id_trigger before insert or update on public.vault_profiles
 for each row execute function public.ensure_onespace_share_id();
