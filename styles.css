@@ -595,52 +595,14 @@ button,.upload{cursor:pointer;font-family:inherit}
 }
 
 
-/* v83: graphite theme converts blue accents to greyscale while preserving each shade's luminance. */
-body[data-theme="graphite"] .primary,
-body[data-theme="graphite"] .secondary,
-body[data-theme="graphite"] .notification-button,
-body[data-theme="graphite"] .folder.active,
-body[data-theme="graphite"] .folder-icon,
-body[data-theme="graphite"] .folder-card strong,
-body[data-theme="graphite"] .folder-notification-count,
-body[data-theme="graphite"] .workspace-choice-icon,
-body[data-theme="graphite"] .workspace-tile-mark,
-body[data-theme="graphite"] .workspace-tile-art,
-body[data-theme="graphite"] .picker-create,
-body[data-theme="graphite"] .loading-mark,
-body[data-theme="graphite"] .document-preview,
-body[data-theme="graphite"] .file-tile,
-body[data-theme="graphite"] .notification-count,
-body[data-theme="graphite"] .note-card-icon,
-body[data-theme="graphite"] .notes-editor-empty>span,
-body[data-theme="graphite"] .show-password,
-body[data-theme="graphite"] .back-button,
-body[data-theme="graphite"] .picker-login,
-body[data-theme="graphite"] .file-context-menu button,
-body[data-theme="graphite"] .folder-actions-menu button,
-body[data-theme="graphite"] .bulk-actions,
-body[data-theme="graphite"] .bulk-actions button,
-body[data-theme="graphite"] .dots-button,
-body[data-theme="graphite"] .workspace-tile-edit,
-body[data-theme="graphite"] .invite-link-choice b,
-body[data-theme="graphite"] .share-panel code,
-body[data-theme="graphite"] #share-panel code,
-body[data-theme="graphite"] .home-intro .upload,
-body[data-theme="graphite"] .note-list-item.active,
-body[data-theme="graphite"] .note-card,
-body[data-theme="graphite"] .notes-editor-wrap,
-body[data-theme="graphite"] .invite-share-actions,
-body[data-theme="graphite"] .auto-rotate-setting,
-body[data-theme="graphite"] .folder-title-row .folder-actions button,
-body[data-theme="graphite"] .folder-title-row .folder-actions .upload,
-body[data-theme="graphite"] .brand b,
-body[data-theme="graphite"] .gallery-head h1 span,
-body[data-theme="graphite"] .message,
-body[data-theme="graphite"] .viewer a {
-  filter: grayscale(1);
-}
-body[data-theme="graphite"] .auto-rotate-setting input{filter:grayscale(1)}
-body[data-theme="graphite"] .folder-notification-count,
-body[data-theme="graphite"] .notification-count,
-body[data-theme="graphite"] .notification-button{filter:grayscale(1)}
-body[data-theme="graphite"] .topbar{background:#fff!important;border-bottom-color:var(--line)!important}
+/* v84: convert every UI accent to greyscale, retaining its original light/dark value. */
+body[data-theme="graphite"] :not(:has(img,video,audio,canvas,iframe)){filter:grayscale(1)!important}
+body[data-theme="graphite"] .memory,
+body[data-theme="graphite"] .memory:has(img,video),
+body[data-theme="graphite"] .viewer:has(img,video),
+body[data-theme="graphite"] .grid:has(img,video),
+body[data-theme="graphite"] .folder-cards:has(img,video){filter:none!important}
+body[data-theme="graphite"] .memory-info,
+body[data-theme="graphite"] .memory-info *,
+body[data-theme="graphite"] .file-select-check,
+body[data-theme="graphite"] .memory.is-selected{filter:grayscale(1)!important}
