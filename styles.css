@@ -242,3 +242,9 @@ button,.upload{cursor:pointer;font-family:inherit}
 /* v37: theme-matched outline notification bell */
 .notification-button{color:#2463a5!important}
 .notification-button svg{display:block;width:21px;height:21px;stroke:currentColor;fill:none}
+
+
+/* v38: per-folder unread upload counters */
+.folder-notification-count{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:#d93645;color:#fff!important;font:700 11px 'DM Sans',sans-serif;line-height:1;font-style:normal}
+.folder-notification-count.hidden{display:none!important}
+.folder-card{gap:10px}
