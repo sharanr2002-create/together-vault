@@ -1,5 +1,5 @@
-const CACHE='together-space-v85';
-const SHELL=['./','./index.html','./styles.css?v=v85','./app.js?v=v85','./manifest.webmanifest?v=79','./icon.svg'];
+const CACHE='together-space-v86';
+const SHELL=['./','./index.html','./styles.css?v=v86','./app.js?v=v86','./manifest.webmanifest?v=79','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v70')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
