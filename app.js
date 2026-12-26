@@ -22,8 +22,9 @@ async function route(user){
   show('setup');hide('auth');hide('gallery');
   const guest=!!user.is_anonymous;
   $('create-form').classList.toggle('hidden',guest);
+  $('join-form').classList.remove('hidden');
   $('join-code').value='';
-  if(guest)msg('setup-message','You are signed in as a fresh guest. Enter the workspace access code shared with you to join.');
+  if(guest)msg('setup-message','Fresh invitation session. Enter the 8-digit workspace access code to join.');
   else msg('setup-message','');
   return;
  }
@@ -107,10 +108,15 @@ async function restoreSavedSession(){
  try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  if(inviteCode&&!data.session){
-   // A signed-out recipient starts a fresh guest session, but must enter the
-   // shared code themselves. Never consume the code embedded in the invite URL.
-   if(status)status.textContent='Preparing a fresh workspace sign-in…';
+  if(inviteCode){
+   // Every invitation is a code-entry flow, even if this device still has
+   // an old authenticated or anonymous session. Discard that local session
+   // and create a fresh guest identity before showing the code form.
+   if(status)status.textContent='Starting a fresh invitation session…';
+   if(data.session){
+    const {error:signOutError}=await sb.auth.signOut({scope:'local'});
+    if(signOutError)throw signOutError;
+   }
    const {data:guestData,error:guestError}=await sb.auth.signInAnonymously();
    if(guestError)throw new Error('Password-free code entry is not enabled yet. Ask the workspace owner to enable Anonymous Sign-Ins in Supabase Authentication settings. Details: '+guestError.message);
    const user=guestData.user;
