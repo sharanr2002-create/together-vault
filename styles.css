@@ -595,14 +595,117 @@ button,.upload{cursor:pointer;font-family:inherit}
 }
 
 
-/* v84: convert every UI accent to greyscale, retaining its original light/dark value. */
-body[data-theme="graphite"] :not(:has(img,video,audio,canvas,iframe)){filter:grayscale(1)!important}
-body[data-theme="graphite"] .memory,
-body[data-theme="graphite"] .memory:has(img,video),
-body[data-theme="graphite"] .viewer:has(img,video),
-body[data-theme="graphite"] .grid:has(img,video),
-body[data-theme="graphite"] .folder-cards:has(img,video){filter:none!important}
-body[data-theme="graphite"] .memory-info,
-body[data-theme="graphite"] .memory-info *,
-body[data-theme="graphite"] .file-select-check,
-body[data-theme="graphite"] .memory.is-selected{filter:grayscale(1)!important}
+/* v85: Black theme changes blue accents only. Content, neutral surfaces and media stay untouched. */
+body[data-theme="graphite"]{
+ --blue:#353535;--blue-dark:#202020;--pale:#eeeeee;
+ --action-blue:#353535;--action-blue-dark:#202020;
+ --action-pale:#eeeeee;--action-border:#d2d2d2;
+}
+body[data-theme="graphite"] .topbar{background:#fff!important;border-bottom-color:#e2e2e2!important}
+body[data-theme="graphite"] .topbar .brand,
+body[data-theme="graphite"] .topbar .brand b,
+body[data-theme="graphite"] .topbar .brand small,
+body[data-theme="graphite"] #status{color:inherit!important}
+body[data-theme="graphite"] .topbar .brand b{color:#292929!important}
+body[data-theme="graphite"] .primary,
+body[data-theme="graphite"] .secondary,
+body[data-theme="graphite"] .quiet,
+body[data-theme="graphite"] .refresh-button,
+body[data-theme="graphite"] .back-button,
+body[data-theme="graphite"] #workspace-back,
+body[data-theme="graphite"] #rename-workspace,
+body[data-theme="graphite"] .account-button,
+body[data-theme="graphite"] .workspace-choice-rename,
+body[data-theme="graphite"] .show-password,
+body[data-theme="graphite"] .notification-button,
+body[data-theme="graphite"] .dots-button,
+body[data-theme="graphite"] .workspace-tile-edit,
+body[data-theme="graphite"] .folder.active,
+body[data-theme="graphite"] .viewer-actions button:not(.danger-action){
+ background:#eeeeee!important;border-color:#d2d2d2!important;color:#353535!important;
+}
+body[data-theme="graphite"] .primary:hover,
+body[data-theme="graphite"] .secondary:hover,
+body[data-theme="graphite"] .quiet:hover,
+body[data-theme="graphite"] .refresh-button:hover,
+body[data-theme="graphite"] .back-button:hover,
+body[data-theme="graphite"] #workspace-back:hover,
+body[data-theme="graphite"] #rename-workspace:hover,
+body[data-theme="graphite"] .account-button:hover,
+body[data-theme="graphite"] .workspace-choice-rename:hover,
+body[data-theme="graphite"] .show-password:hover,
+body[data-theme="graphite"] .notification-button:hover,
+body[data-theme="graphite"] .dots-button:hover,
+body[data-theme="graphite"] .workspace-tile-edit:hover,
+body[data-theme="graphite"] .folder.active:hover,
+body[data-theme="graphite"] .viewer-actions button:not(.danger-action):hover{
+ background:#e2e2e2!important;border-color:#bdbdbd!important;color:#202020!important;
+}
+body[data-theme="graphite"] .upload,
+body[data-theme="graphite"] .upload.primary,
+body[data-theme="graphite"] .home-intro .upload{
+ background:#d6d6d6!important;border-color:#bcbcbc!important;color:#292929!important;
+}
+body[data-theme="graphite"] .upload:hover,
+body[data-theme="graphite"] .home-intro .upload:hover{
+ background:#c8c8c8!important;border-color:#aaa!important;color:#202020!important;
+}
+body[data-theme="graphite"] .notification-button svg{stroke:#353535!important}
+body[data-theme="graphite"] .notification-count,
+body[data-theme="graphite"] .folder-notification-count{
+ background:#353535!important;color:#fff!important;border-color:#fff!important;
+}
+body[data-theme="graphite"] .folder-icon,
+body[data-theme="graphite"] .subfolder-glyph,
+body[data-theme="graphite"] .note-card-icon,
+body[data-theme="graphite"] .notes-editor-empty>span,
+body[data-theme="graphite"] .loading-mark{
+ background:#eeeeee!important;color:#353535!important;border-color:#d2d2d2!important;
+}
+body[data-theme="graphite"] .folder-card strong,
+body[data-theme="graphite"] .folder-icon,
+body[data-theme="graphite"] .file-tile,
+body[data-theme="graphite"] .document-preview,
+body[data-theme="graphite"] .document-preview .document-preview-icon,
+body[data-theme="graphite"] .notes-new-button,
+body[data-theme="graphite"] #save-note,
+body[data-theme="graphite"] .note-list-item.active,
+body[data-theme="graphite"] .file-context-menu button,
+body[data-theme="graphite"] .folder-actions-menu button,
+body[data-theme="graphite"] .bulk-actions,
+body[data-theme="graphite"] .bulk-actions span,
+body[data-theme="graphite"] .bulk-actions button,
+body[data-theme="graphite"] .file-select-check{
+ color:#353535!important;border-color:#d2d2d2!important;
+}
+body[data-theme="graphite"] .document-preview,
+body[data-theme="graphite"] .file-tile,
+body[data-theme="graphite"] .note-list-item.active,
+body[data-theme="graphite"] .file-context-menu button,
+body[data-theme="graphite"] .folder-actions-menu button,
+body[data-theme="graphite"] .bulk-actions,
+body[data-theme="graphite"] .bulk-actions button,
+body[data-theme="graphite"] .file-select-check{
+ background:#eeeeee!important;
+}
+body[data-theme="graphite"] .memory.is-selected{outline-color:#555!important}
+body[data-theme="graphite"] .memory.is-cut{outline-color:#888!important}
+body[data-theme="graphite"] .memory.is-cut .memory-info b::before{color:#555!important}
+body[data-theme="graphite"] .folder-card:hover,
+body[data-theme="graphite"] .note-card:hover,
+body[data-theme="graphite"] .subfolder-card.drop-target{
+ border-color:#aaa!important;
+}
+body[data-theme="graphite"] .home-intro{
+ background:#f3f3f3!important;border-color:#dedede!important;
+}
+body[data-theme="graphite"] .notes-editor-wrap,
+body[data-theme="graphite"] .note-card{
+ background:linear-gradient(145deg,#fff 0%,#fafafa 62%,#f1f1f1 100%)!important;
+ border-color:#dedede!important;
+}
+/* Preserve every photo, video, document page, note and ordinary white/light surface. */
+body[data-theme="graphite"] img,
+body[data-theme="graphite"] video,
+body[data-theme="graphite"] canvas,
+body[data-theme="graphite"] iframe{filter:none!important}
