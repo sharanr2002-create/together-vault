@@ -10,6 +10,8 @@ create table if not exists public.vault_access_codes (
 );
 alter table public.vault_access_codes enable row level security;
 revoke all on public.vault_access_codes from anon,authenticated;
+alter table public.vault_access_codes add column if not exists previous_code text;
+alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
 create or replace function public.generate_onespace_invite_code()
 returns text language plpgsql volatile set search_path=public as $
@@ -74,8 +76,8 @@ $;
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
--- Keep the current code usable for four minutes after rotation, so the previous
--- code overlaps the new three-minute code window for one minute.
+-- Each code remains valid for four minutes from generation; the one-minute overlap
+-- lets people use the previous code briefly after the next three-minute rotation.
 create or replace function public.rotate_workspace_invite_codes()
 returns void language plpgsql security definer set search_path=public,extensions as $$
 declare v record; new_code text;
