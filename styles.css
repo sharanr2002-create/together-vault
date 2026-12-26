@@ -826,3 +826,6 @@ body[data-theme="graphite"] .workspace-tile-open{
  #workspace-picker .picker-actions #picker-shared-access,
  #workspace-picker .picker-actions #new-workspace{min-height:52px!important;padding:9px 7px!important;font-size:12px!important}
 }
+
+/* OneSpace approval-request indicators */
+.profile-request-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#123f91;vertical-align:middle;margin:0 3px}.profile-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:12px;background:#123f91;color:white;font-size:12px}.access-request-row{gap:12px;align-items:center}.access-request-actions{display:flex;gap:7px;flex-wrap:wrap}.access-request-actions button{min-height:36px;padding:7px 12px}
