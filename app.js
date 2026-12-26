@@ -225,22 +225,23 @@ function showFileContextMenu(x,y,item){
  document.body.append(menu);
 }
 function folderContextTarget(target){return target?.closest?.('.memory')||null}
+function isBlankFolderArea(target){return !!target&&!target.closest('.memory,.subfolder-card,button,input,select,label,.folder-tools,.folder-title-row,.back-button')&&(target===$('folder-view')||!!target.closest('#grid,#empty,#subfolder-list'))}
 function resolveFolderContextItem(card){if(!card)return null;const id=card.dataset.fileId;return mediaRows.find(item=>item.id===id)||null}
 const folderSurface=$('folder-view');
 folderSurface?.addEventListener('contextmenu',e=>{
  const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
  if(card&&item){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,item);return}
- const blank=e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list');
+ const blank=isBlankFolderArea(e.target);
  if(blank&&fileClipboard){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,null)}
 });
 folderSurface?.addEventListener('dblclick',e=>{
- const blank=e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list');
+ const blank=isBlankFolderArea(e.target);
  if(blank&&fileClipboard){e.preventDefault();pasteFile()}
 });
 folderSurface?.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch')return;
  const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
- const blank=!card&&(e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list'));
+ const blank=!card&&isBlankFolderArea(e.target);
  if(!item&&!(blank&&fileClipboard))return;
  clearTimeout(touchHoldTimer);
  touchHoldTimer=setTimeout(()=>{
