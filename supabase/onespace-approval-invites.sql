@@ -38,7 +38,7 @@ end; $$;
 
 create or replace function public.request_onespace_workspace_access(p_token text)
 returns table(request_id uuid,workspace_name text,owner_name text,expires_at timestamptz)
-language plpgsql security definer set search_path=public,extensions as $
+language plpgsql security definer set search_path=public,extensions as $$
 declare l public.onespace_invite_links%rowtype; owner_display text; rid uuid;
 begin
  if auth.uid() is null then raise exception 'Sign in to your OneSpace account first'; end if;
