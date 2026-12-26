@@ -343,3 +343,9 @@ button,.upload{cursor:pointer;font-family:inherit}
 .home-intro .upload{flex:0 0 auto;min-width:max-content;min-height:48px!important;padding:0 20px!important;white-space:nowrap!important;font-size:14px!important;font-weight:800!important;letter-spacing:.01em;background:#8db9eb!important;border:1px solid #679bd8!important;color:#123f78!important;box-shadow:0 2px 5px #24558a20}
 .home-intro .upload:hover{background:#79a9e2!important;border-color:#568dce!important;color:#103765!important}
 @media(max-width:650px){.home-intro .upload{min-width:max-content;min-height:46px!important;padding:0 15px!important;font-size:12px!important;white-space:nowrap!important;flex-shrink:0}}
+
+/* v54: ensure first-page PDF thumbnails are visible in every document tile */
+.document-preview.has-pdf{display:flex!important;align-items:center!important;justify-content:center!important;height:210px!important;min-height:210px!important;padding:0!important;background:#fff!important;overflow:hidden!important}
+.document-preview.has-pdf .pdf-preview-canvas{display:block!important;max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;object-fit:contain!important;object-position:center center!important;background:#fff!important}
+.document-preview.pdf-rendered .document-preview-icon{display:none!important}
+@media(max-width:650px){.document-preview.has-pdf{height:180px!important;min-height:180px!important}}
