@@ -1,4 +1,31 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Load the Supabase client with more than one independent CDN route.
+let createClient;
+try {
+  ({ createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+} catch (primaryError) {
+  console.warn('Primary Supabase module source failed; trying backup.', primaryError);
+  try {
+    ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2'));
+  } catch (backupError) {
+    console.error('Both Supabase module sources failed.', primaryError, backupError);
+    const loading = document.getElementById('auth-loading');
+    const auth = document.getElementById('auth');
+    if (loading) loading.classList.add('hidden');
+    if (auth) auth.classList.remove('hidden');
+    const message = document.getElementById('auth-message');
+    if (message) message.textContent = 'The secure sign-in service could not load. Check your internet connection and tap Refresh. Your account and files have not been changed.';
+    const toggle = document.getElementById('auth-toggle');
+    const nameField = document.getElementById('name-field');
+    const submit = document.getElementById('auth-submit');
+    if (toggle) toggle.onclick = () => {
+      const signup = nameField?.classList.toggle('hidden') === false;
+      if (submit) submit.textContent = signup ? 'Create account' : 'Sign in';
+      toggle.textContent = signup ? 'Already have an account? Sign in' : 'New here? Create account';
+    };
+    if (submit) submit.disabled = true;
+    throw backupError;
+  }
+}
 const SUPABASE_URL='https://bojgmkriyollocqztztj.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_74O9VaxbxfVvDLDYKKt3vA_rEaeQtDE';
 const BUCKET='vault-media';
