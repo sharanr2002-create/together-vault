@@ -299,7 +299,7 @@ function subscribeToSharedFiles(){
   .on('postgres_changes',{event:'*',schema:'public',table:'media_items',filter:'vault_id=eq.'+vault.id},()=>loadMedia())
   .subscribe();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&vault)loadMedia()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&vault){loadMedia();loadOwnerAccessRequests(true)}});
 window.addEventListener('online',()=>{if(vault)loadMedia()});
 
 function notificationStorageKey(){return 'together-space-last-seen-'+(profile?.user_id||'guest')+'-'+(vault?.id||'workspace');}
