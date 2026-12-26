@@ -155,7 +155,7 @@ $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{sb.auth.signOut()}};
 $('profile-back').onclick=()=>{hide('profile-panel');show('home-view')};
 $('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
-$('share-back').onclick=()=>{hide('share-panel');show('home-view')};
+$('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
 
 $('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
 $('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
@@ -177,16 +177,55 @@ function updateInviteButtons(enabled){
  ['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite'].forEach(id=>{const button=$(id);if(button)button.disabled=!enabled});
 }
 
+let inviteAutoRotate=false,inviteCodePollTimer=null,inviteCountdownTimer=null,inviteNextRefreshAt=0;
+function stopInviteCodeRefresh(){
+ if(inviteCodePollTimer)clearInterval(inviteCodePollTimer);
+ if(inviteCountdownTimer)clearInterval(inviteCountdownTimer);
+ inviteCodePollTimer=null;inviteCountdownTimer=null;
+}
+function startInviteCodeRefresh(){
+ stopInviteCodeRefresh();
+ if(!inviteAutoRotate)return;
+ const updateCountdown=()=>{const remaining=Math.max(0,Math.ceil((inviteNextRefreshAt-Date.now())/1000));const el=$('invite-code-countdown');if(el)el.textContent='Automatic code refresh is ON · next refresh check in '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')};
+ inviteNextRefreshAt=Date.now()+180000;updateCountdown();
+ inviteCountdownTimer=setInterval(updateCountdown,1000);
+ // Server-side rotation happens every 3 minutes; poll for the newly active code.
+ inviteCodePollTimer=setInterval(async()=>{
+  const {data,error}=await sb.rpc('get_vault_access_code',{p_vault_id:vault.id});
+  if(!error&&data&&data!==$('vault-code').textContent){
+   $('vault-code').textContent=data;
+   const invite=getWorkspaceInvite();
+   if(invite&&$('workspace-invite-link'))$('workspace-invite-link').textContent=invite.inviteUrl;
+   msg('share-message','A new 8-digit workspace code is active. Previously shared invitation links have expired.');
+  }
+  inviteNextRefreshAt=Date.now()+180000;updateCountdown();
+ },20000);
+}
+async function setInviteAutoRotate(enabled){
+ const {error}=await sb.rpc('set_vault_auto_rotate',{p_vault_id:vault.id,p_enabled:enabled});
+ if(error){$('invite-auto-rotate').checked=!enabled;msg('share-message','Could not change automatic code rotation: '+error.message);return}
+ inviteAutoRotate=enabled;
+ if(enabled){startInviteCodeRefresh();msg('share-message','Automatic 8-digit code rotation is enabled. Codes change every 3 minutes. Invite links expire when the code changes.')}
+ else{stopInviteCodeRefresh();const el=$('invite-code-countdown');if(el)el.textContent='Automatic code refresh is OFF.';msg('share-message','Automatic code rotation is off. The current code stays active until you reset it.')}
+}
 async function loadWorkspaceCode(){
  if(!vault)return;
  $('vault-code').textContent='Loading…';$('copy-code').disabled=true;updateInviteButtons(false);
- const {data,error}=await sb.rpc('get_vault_access_code',{p_vault_id:vault.id});
+ const [{data,error},{data:rotateSetting,error:rotateError}]=await Promise.all([
+  sb.rpc('get_vault_access_code',{p_vault_id:vault.id}),
+  sb.rpc('get_vault_auto_rotate',{p_vault_id:vault.id})
+ ]);
  if(error){$('vault-code').textContent='Unable to load code';msg('share-message','Run the workspace-code SQL update in Supabase, then reopen Share workspace.');updateInviteButtons(false);return}
- if(!data){$('vault-code').textContent='Not available';msg('share-message','This workspace was created before visible code storage. Reset the code once to set a new one; the old code cannot be recovered.');updateInviteButtons(false);return}
- $('vault-code').textContent=data;$('copy-code').disabled=false;const invite=getWorkspaceInvite();if(invite){if($('workspace-invite-link'))$('workspace-invite-link').textContent=invite.inviteUrl;if($('regular-app-link'))$('regular-app-link').textContent=invite.appUrl}updateInviteButtons(true);msg('share-message','Current workspace code. The invitation link joins automatically; the regular app link uses username and password.'); 
+ if(!data){$('vault-code').textContent='Not available';msg('share-message','This workspace needs a new code before it can be shared.');updateInviteButtons(false);return}
+ $('vault-code').textContent=data;$('copy-code').disabled=false;
+ if(!rotateError){inviteAutoRotate=!!rotateSetting;if($('invite-auto-rotate'))$('invite-auto-rotate').checked=inviteAutoRotate;if(inviteAutoRotate)startInviteCodeRefresh();else stopInviteCodeRefresh()}
+ const invite=getWorkspaceInvite();if(invite){if($('workspace-invite-link'))$('workspace-invite-link').textContent=invite.inviteUrl;if($('regular-app-link'))$('regular-app-link').textContent=invite.appUrl}
+ updateInviteButtons(true);
+ msg('share-message',inviteAutoRotate?'Current code loaded. Automatic 8-digit rotation is enabled every 3 minutes.':'Current workspace code. The invitation link joins automatically; the regular app link uses username and password.');
 }
+$('invite-auto-rotate')?.addEventListener('change',e=>setInviteAutoRotate(e.target.checked));
 $('share-vault').onclick=async()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');show('share-panel');await loadWorkspaceCode()};
-$('close-share')?.addEventListener('click',()=>hide('share-panel'));
+$('close-share')?.addEventListener('click',()=>{stopInviteCodeRefresh();hide('share-panel')});
 $('share-back').onclick=()=>{hide('share-panel');show('home-view')};
 $('copy-code').onclick=async()=>{const code=$('vault-code').textContent;if(!code||code==='Loading…'||code==='Not available'||code==='Unable to load code')return;try{await navigator.clipboard.writeText(code);$('copy-code').textContent='Copied';setTimeout(()=>$('copy-code').textContent='Copy code',1600)}catch{msg('share-message','Clipboard access is unavailable here.')}};
 
