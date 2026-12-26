@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Together Space"><meta name="application-name" content="Together Space"><meta property="og:site_name" content="Together Space"><link rel="manifest" href="./manifest.webmanifest?v=43"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css?v=43"><title>Together Space</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Together Space"><meta name="application-name" content="Together Space"><meta property="og:site_name" content="Together Space"><link rel="manifest" href="./manifest.webmanifest?v=44"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css?v=44"><title>Together Space</title></head>
 <body><header class="topbar"><a class="brand" href="./"><span><b>Together Space</b><small>Shared workspace</small></span></a><div class="topbar-actions"><button id="refresh-button" class="refresh-button" type="button" aria-label="Refresh shared workspace">↻ Refresh</button><span id="status">PRIVATE</span></div></header><main>
 <div id="auth-loading" class="auth-loading"><span class="loading-mark">∞</span><b>Together Space</b><p>Restoring your saved session…</p></div>
 <section id="auth" class="auth-screen hidden"><div class="auth-heading"><h1>Together Space</h1><p id="auth-subtitle">Sign in to your workspace</p></div><div class="panel"><form id="auth-form"><label id="name-field" class="hidden">Full name<input id="display-name" maxlength="60" placeholder="Enter your name"></label><label>Username<input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" required placeholder="Choose a username" autocomplete="username"></label><label>Password<div class="password-wrap"><input id="password" type="password" minlength="8" required placeholder="At least 8 characters" autocomplete="current-password"><button type="button" class="show-password" data-toggle-password="password" aria-label="Show password">Show</button></div></label><button type="submit" class="primary" id="auth-submit">Sign in</button><button type="button" class="quiet" id="auth-toggle">New here? Create account</button><p id="auth-message" class="message"></p><p class="muted">You stay signed in on this device.</p></form></div></section>
@@ -26,56 +26,73 @@
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
     'https://unpkg.com/@supabase/supabase-js@2'
   ];
-  var index = 0;
+  var index = 0, appStarted = false, recoveryTimer = null;
   var loading = document.getElementById('auth-loading');
   var auth = document.getElementById('auth');
   var message = document.getElementById('auth-message');
   var refresh = document.getElementById('refresh-button');
-  function retryMessage() {
+  function showRecovery(text) {
     if (loading) loading.classList.add('hidden');
     if (auth) auth.classList.remove('hidden');
-    if (message) message.textContent = 'The secure sign-in library could not be reached. Check your internet connection and tap Refresh. Your saved account and cloud files have not been changed.';
+    if (message) message.textContent = text;
     if (refresh) refresh.onclick = function () { window.location.reload(); };
   }
+  function retryMessage() {
+    showRecovery('The secure sign-in service did not load. Check your connection and tap Refresh. Your account and cloud files are unchanged.');
+  }
   function loadApp() {
+    if (appStarted) return;
+    appStarted = true;
+    if (recoveryTimer) window.clearTimeout(recoveryTimer);
     var app = document.createElement('script');
-    app.src = './app.js?v=43';
+    app.src = './app.js?v=44';
     app.onload = function () {
-      // Downloading app.js is not the same as restoring the Supabase session.
-      // Give its asynchronous startup time to finish before showing a recovery screen.
+      // app.js has its own bounded session-restore timeout and will expose sign-in if needed.
       window.setTimeout(function () {
         if (loading && !loading.classList.contains('hidden')) {
-          loading.classList.add('hidden');
-          if (auth) auth.classList.remove('hidden');
-          if (message) message.textContent = 'Session recovery is taking longer than usual. You can still sign in; your saved cloud files remain unchanged.';
+          showRecovery('Startup took too long. You can sign in again; your saved cloud files remain unchanged.');
         }
-      }, 20000);
+      }, 9000);
     };
     app.onerror = retryMessage;
     document.body.appendChild(app);
   }
   function loadSdk() {
+    if (appStarted) return;
     if (window.supabase && typeof window.supabase.createClient === 'function') {
       loadApp();
       return;
     }
     if (index >= sources.length) { retryMessage(); return; }
     var script = document.createElement('script');
+    var settled = false;
+    var timer = window.setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      loadSdk();
+    }, 7000);
     script.src = sources[index++];
     script.onload = function () {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       if (window.supabase && typeof window.supabase.createClient === 'function') loadApp();
       else loadSdk();
     };
-    script.onerror = loadSdk;
+    script.onerror = function () {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      loadSdk();
+    };
     document.head.appendChild(script);
   }
   window.addEventListener('error', function (event) {
     if (event.filename && event.filename.indexOf('/app.js') !== -1) {
-      if (message) message.textContent = 'App startup error: ' + (event.message || 'Unknown script error') + '. Tap Refresh to retry.';
-      if (refresh) refresh.onclick = function () { window.location.reload(); };
+      showRecovery('App startup error: ' + (event.message || 'Unknown script error') + '. Tap Refresh to retry.');
     }
   });
+  recoveryTimer = window.setTimeout(retryMessage, 19000);
   loadSdk();
 })();
-</script>
-<script type="module" src="./app.js?v=43"></script></body></html>
+</script></body></html>
