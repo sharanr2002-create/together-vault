@@ -450,3 +450,16 @@ button,.upload{cursor:pointer;font-family:inherit}
 
 /* v68: share workspace access-code controls */
 .share-code-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.share-code-actions button{min-height:44px}.share-panel code,#share-panel code{display:block;overflow-wrap:anywhere;padding:16px;border:1px solid #cfe0f4;border-radius:12px;background:linear-gradient(145deg,#fff,#edf5ff);color:#24558a;font-size:18px;font-weight:750;letter-spacing:.06em;box-shadow:inset 0 1px 0 #fff,0 4px 12px #24558a12}
+
+
+/* v69: profile entry point and shareable workspace invitation actions */
+.profile-share-action{margin-top:18px;padding-top:16px;border-top:1px solid #e2ebf6}
+.profile-share-action button{width:100%;min-height:46px}
+.invite-share-actions{margin:20px 0 10px;padding:16px;border:1px solid #d9e8f8;border-radius:14px;background:linear-gradient(145deg,#fff,#f1f7ff);box-shadow:0 5px 16px #24558a10}
+.invite-share-actions h3{margin:0 0 5px;font-size:16px}
+.invite-share-actions>p{margin:0 0 13px;font-size:12px}
+#share-invite-native{width:100%;min-height:48px;margin-bottom:10px}
+.invite-secondary-actions{display:flex;flex-wrap:wrap;gap:8px}
+.invite-secondary-actions button{flex:1 1 130px;min-height:43px}
+.invite-share-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.invite-secondary-actions button{flex:1 1 calc(50% - 8px)}}
