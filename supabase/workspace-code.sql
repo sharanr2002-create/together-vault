@@ -142,8 +142,8 @@ set search_path=public
 as $$
 begin
  if auth.uid() is null then raise exception 'Please sign in first'; end if;
- if not exists(select 1 from public.vaults where id=p_vault_id and owner_id=auth.uid()) then
-  raise exception 'Only the workspace owner can manage members';
+ if not exists(select 1 from public.vault_members where vault_id=p_vault_id and user_id=auth.uid()) then
+  raise exception 'Only workspace members can view the member directory';
  end if;
  return query
  select m.user_id,p.display_name,p.username,m.role,m.joined_at
