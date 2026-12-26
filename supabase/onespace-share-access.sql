@@ -65,7 +65,9 @@ for each row execute function public.ensure_onespace_share_id();
 
 -- Initialize codes for any older workspace not yet in the invite-code registry.
 do $$
-declare v record; new_code text;
+declare
+ v record;
+ new_code text;
 begin
  for v in select id from public.vaults where not exists(select 1 from public.vault_access_codes c where c.vault_id=public.vaults.id)
  loop
@@ -81,7 +83,9 @@ alter table public.vault_access_codes add column if not exists previous_expires_
 
 -- Convert every existing workspace to a fresh numeric 8-digit code and enforce rotation.
 do $$
-declare v record; new_code text;
+declare
+ v record;
+ new_code text;
 begin
  for v in select vault_id from public.vault_access_codes
  loop
@@ -99,7 +103,9 @@ $$;
 -- lets people use the previous code briefly after the next three-minute rotation.
 create or replace function public.rotate_workspace_invite_codes()
 returns void language plpgsql security definer set search_path=public,extensions as $$
-declare v record; new_code text;
+declare
+ v record;
+ new_code text;
 begin
  for v in select vault_id,access_code,updated_at from public.vault_access_codes where auto_rotate=true
  loop
