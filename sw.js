@@ -21,3 +21,5 @@ self.addEventListener('fetch',event=>{
 // v59: folder-only long-press cut/copy and blank-area paste; disable text selection.
 
 // Trigger final deployment for v59 folder gesture fix.
+
+// Trigger final deployment for v62 shared-folder cut/copy/paste.
