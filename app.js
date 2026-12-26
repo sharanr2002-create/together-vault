@@ -211,15 +211,51 @@ document.querySelectorAll('.folder-card[data-open-folder]').forEach(button=>{
 $('folder-back').onclick=event=>{event.preventDefault();if(currentFolderId){const current=folderRows.find(f=>f.id===currentFolderId);currentFolderId=current?.parent_id||null;render();}else showHome();};
 $('new-folder-button').onclick=async()=>{const name=prompt('Name this folder');if(!name||!name.trim())return;try{const {data:user}=await sb.auth.getUser();const {error}=await sb.from('workspace_folders').insert({vault_id:vault.id,name:name.trim().slice(0,80),category:activeFolder,parent_id:currentFolderId,created_by:user.user.id});if(error)throw error;const {data}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');folderRows=data||[];render();msg('folder-message','Folder created.');}catch(err){msg('folder-message','Could not create folder: '+err.message)}};
 async function deleteFolder(folderId){const folder=folderRows.find(f=>f.id===folderId);if(!folder)return;if(!confirm('Delete folder “'+folder.name+'”? Nested folders will also be deleted. Files inside will remain in this workspace and return to the main '+folder.category+' folder.'))return;try{const {data,error}=await sb.from('workspace_folders').delete().eq('id',folderId).eq('vault_id',vault.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm folder deletion.');if(currentFolderId===folderId)currentFolderId=folder.parent_id||null;const {data:latest,error:readError}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');if(readError)throw readError;folderRows=latest||[];await loadMedia();msg('folder-message','Folder deleted.');}catch(err){msg('folder-message','Could not delete folder: '+err.message)}};
-$('paste-button')?.addEventListener('click',e=>{e.stopPropagation();pasteFile()});
-$('folder-view')?.addEventListener('click',e=>{
+let touchHoldTimer=null,suppressFolderClick=false;
+function closeFileContextMenu(){document.querySelector('.file-context-menu')?.remove()}
+function showFileContextMenu(x,y,item){
+ closeFileContextMenu();
+ const menu=document.createElement('div');menu.className='file-context-menu';
+ const add=(label,action)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeFileContextMenu();if(action==='cut'||action==='copy')setFileClipboard(item,action);else if(action==='paste')pasteFile()};menu.append(button)};
+ if(item){add('✂ Cut','cut');add('▣ Copy','copy')}
+ else if(fileClipboard){add(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste','paste')}
+ else return;
+ menu.style.left=Math.max(8,Math.min(x,window.innerWidth-190))+'px';
+ menu.style.top=Math.max(8,Math.min(y,window.innerHeight-120))+'px';
+ document.body.append(menu);
+}
+function folderContextTarget(target){return target?.closest?.('.memory')||null}
+function resolveFolderContextItem(card){if(!card)return null;const id=card.dataset.fileId;return mediaRows.find(item=>item.id===id)||null}
+const folderSurface=$('folder-view');
+folderSurface?.addEventListener('contextmenu',e=>{
+ const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
+ if(card&&item){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,item);return}
  const blank=e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list');
- if(blank&&fileClipboard)pasteFile();
+ if(blank&&fileClipboard){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,null)}
 });
-$('folder-view')?.addEventListener('contextmenu',e=>{
+folderSurface?.addEventListener('dblclick',e=>{
  const blank=e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list');
  if(blank&&fileClipboard){e.preventDefault();pasteFile()}
 });
+folderSurface?.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;
+ const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
+ const blank=!card&&(e.target===$('folder-view')||e.target===$('grid')||e.target===$('empty')||e.target===$('subfolder-list'));
+ if(!item&&!(blank&&fileClipboard))return;
+ clearTimeout(touchHoldTimer);
+ touchHoldTimer=setTimeout(()=>{
+  suppressFolderClick=true;
+  showFileContextMenu(e.clientX,e.clientY,item||null);
+  setTimeout(()=>{suppressFolderClick=false},900);
+ },550);
+});
+['pointerup','pointercancel','pointermove'].forEach(type=>folderSurface?.addEventListener(type,()=>clearTimeout(touchHoldTimer),{passive:true}));
+folderSurface?.addEventListener('click',e=>{
+ if(suppressFolderClick){e.preventDefault();e.stopPropagation();suppressFolderClick=false;return}
+ if(e.target.closest('.file-context-menu'))return;
+ closeFileContextMenu();
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.file-context-menu'))closeFileContextMenu()});
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='v'&&fileClipboard&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){
   if(currentView==='folder'){e.preventDefault();pasteFile()}
@@ -266,10 +302,7 @@ function setFileClipboard(item,mode){
  msg('folder-message',(mode==='cut'?'Cut':'Copied')+' “'+item.file_name+'”. Open the destination folder and tap Paste.');
 }
 function updatePasteControl(){
- const button=$('paste-button');if(!button)return;
- button.disabled=!fileClipboard;
- button.textContent=fileClipboard?(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste copied file'):'Paste';
- button.title=fileClipboard?'Paste '+fileClipboard.item.file_name:'Copy or cut a file first';
+ const button=$('paste-button');if(button){button.disabled=!fileClipboard;button.textContent=fileClipboard?(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste copied file'):'Paste';button.title=fileClipboard?'Paste '+fileClipboard.item.file_name:'Copy or cut a file first';}
 }
 async function pasteFile(){
  if(!fileClipboard){msg('folder-message','Choose a file and select Cut or Copy first.');return}
@@ -366,7 +399,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=56',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=57',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
