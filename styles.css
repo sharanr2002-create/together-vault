@@ -300,3 +300,24 @@ button,.upload{cursor:pointer;font-family:inherit}
 .document-preview.has-pdf iframe{pointer-events:none}
 #viewer-content .document-frame{width:min(900px,92vw);height:min(78vh,900px);border:0;border-radius:8px;background:#fff}
 #viewer-content .document-text{max-width:90vw;max-height:65vh;overflow:auto;padding:18px;border-radius:8px;background:#fff;color:#1d2939;white-space:pre-wrap;text-align:left}
+
+
+/* v50: calm light-blue controls, full-width blue header, and media framing */
+:root{--blue:#24558a;--blue-dark:#1d456f;--pale:#edf5ff;--action-pale:#eaf3ff;--action-border:#cfe0f4}
+.topbar{background:#24558a!important;border-bottom:1px solid #1d456f!important}
+.topbar .brand,.topbar .brand b,.topbar .brand small,#status{color:#fff!important}
+.topbar .brand b{padding:0!important;border-radius:0!important;background:transparent!important}
+.topbar .brand small{opacity:.86}
+.primary,.secondary,.quiet,.refresh-button,.back-button,#workspace-back,#rename-workspace,.upload,.account-button,.workspace-choice-rename,.show-password,.notification-button,.dots-button,.workspace-tile-edit,.folder.active,.viewer-actions button:not(.danger-action){
+ background:#eaf3ff!important;border:1px solid #cfe0f4!important;color:#24558a!important;
+}
+.primary:hover,.secondary:hover,.quiet:hover,.refresh-button:hover,.back-button:hover,#workspace-back:hover,#rename-workspace:hover,.upload:hover,.account-button:hover,.workspace-choice-rename:hover,.show-password:hover,.notification-button:hover,.dots-button:hover,.workspace-tile-edit:hover,.folder.active:hover,.viewer-actions button:not(.danger-action):hover{background:#dcecff!important;border-color:#bdd5f0!important;color:#1d456f!important}
+.primary:disabled,.secondary:disabled,.quiet:disabled,.upload.busy{opacity:.65}
+.folder.active{font-weight:700!important}
+.notification-button svg{stroke:#24558a!important}
+.notification-count,.folder-notification-count{background:#123f78!important;color:#fff!important}
+.memory img,.memory video{height:190px;object-fit:contain!important;background:#111827!important}
+.document-preview{background:#eaf3ff!important}
+.viewer video{display:block;width:min(92vw,1100px);height:auto;max-height:78vh;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:10px}
+.viewer audio{display:block;width:min(520px,88vw)}
+@media(max-width:650px){.memory img,.memory video{height:145px}.viewer video{width:94vw;max-height:72vh;aspect-ratio:16/9}}
