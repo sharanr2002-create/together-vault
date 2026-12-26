@@ -129,3 +129,50 @@ begin
 end; $$;
 select cron.schedule('together-space-rotate-invite-codes','*/3 * * * *',
  'select public.rotate_workspace_invite_codes();');
+
+
+-- Owner-only workspace member directory and removal.
+-- Removing a member revokes workspace access but deliberately preserves their
+-- profile and uploaded files/attribution in the shared workspace.
+create or replace function public.list_vault_members(p_vault_id uuid)
+returns table(user_id uuid,display_name text,username text,role text,joined_at timestamptz)
+language plpgsql
+security definer
+set search_path=public
+as $$
+begin
+ if auth.uid() is null then raise exception 'Please sign in first'; end if;
+ if not exists(select 1 from public.vaults where id=p_vault_id and owner_id=auth.uid()) then
+  raise exception 'Only the workspace owner can manage members';
+ end if;
+ return query
+ select m.user_id,p.display_name,p.username,m.role,m.joined_at
+ from public.vault_members m
+ left join public.vault_profiles p on p.user_id=m.user_id
+ where m.vault_id=p_vault_id
+ order by case when m.role='owner' then 0 else 1 end,m.joined_at;
+end;
+$$;
+
+create or replace function public.remove_vault_member(p_vault_id uuid,p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path=public
+as $$
+begin
+ if auth.uid() is null then raise exception 'Please sign in first'; end if;
+ if not exists(select 1 from public.vaults where id=p_vault_id and owner_id=auth.uid()) then
+  raise exception 'Only the workspace owner can remove members';
+ end if;
+ if p_user_id=auth.uid() then raise exception 'The workspace owner cannot remove their own membership here'; end if;
+ delete from public.vault_members
+ where vault_id=p_vault_id and user_id=p_user_id and role<>'owner';
+ if not found then raise exception 'Member not found or cannot be removed'; end if;
+ return true;
+end;
+$$;
+revoke all on function public.list_vault_members(uuid) from public,anon;
+revoke all on function public.remove_vault_member(uuid,uuid) from public,anon;
+grant execute on function public.list_vault_members(uuid) to authenticated;
+grant execute on function public.remove_vault_member(uuid,uuid) to authenticated;
