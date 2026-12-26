@@ -1,10 +1,32 @@
-const CACHE='together-space-v78';
-const SHELL=['./','./index.html','./styles.css?v=v78','./app.js?v=v78','./manifest.webmanifest?v=78','./icon.svg'];
+const CACHE='together-space-v79';
+const SHELL=['./','./index.html','./styles.css?v=v79','./app.js?v=v79','./manifest.webmanifest?v=79','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v70')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
+
+async function saveIncomingShare(request){
+ const form=await request.formData();
+ const files=form.getAll('files').filter(value=>value instanceof File&&value.size>0);
+ const title=String(form.get('title')||'').slice(0,300);
+ const text=String(form.get('text')||'').slice(0,4000);
+ const url=String(form.get('url')||'').slice(0,2000);
+ if(!files.length)return false;
+ const db=await new Promise((resolve,reject)=>{
+  const open=indexedDB.open('together-space-share-inbox',1);
+  open.onupgradeneeded=()=>{if(!open.result.objectStoreNames.contains('incoming'))open.result.createObjectStore('incoming',{keyPath:'id'})};
+  open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+ });
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('incoming','readwrite');
+  tx.objectStore('incoming').put({id:'pending',files,title,text,url,receivedAt:Date.now()});
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });
+ db.close();
+ return true;
+}
+
 self.addEventListener('fetch',event=>{
- const request=event.request;if(request.method!=='GET')return;
+ const request=event.request;if(request.method==='POST'){const target=new URL(request.url);if(target.origin===self.location.origin&&target.searchParams.has('incoming-share')){event.respondWith((async()=>{try{const saved=await saveIncomingShare(request);if(!saved)return Response.redirect(new URL('./?incoming-share=empty',self.registration.scope),303);return Response.redirect(new URL('./?incoming-share=1',self.registration.scope),303)}catch(error){return new Response('Could not receive shared files: '+(error.message||'Unknown error'),{status:500,headers:{'Content-Type':'text/plain'}})}})());}return;}if(request.method!=='GET')return;
  const url=new URL(request.url);if(url.origin!==self.location.origin)return;
  const fresh=request.mode==='navigate'||/\.(html|js|css)$/.test(url.pathname)||url.pathname.endsWith('/');
  if(fresh){event.respondWith(fetch(new Request(request,{cache:'no-store'})).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}return response}).catch(()=>caches.match(request).then(cached=>cached||caches.match('./index.html'))));return}
