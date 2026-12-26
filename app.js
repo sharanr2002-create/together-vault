@@ -199,7 +199,60 @@ $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value
  $('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode();await renderOwnerAccessRequests()});
  $('profile-manage-members')?.addEventListener('click',async()=>{msg('members-message','Loading workspace members…');show('workspace-members-panel');await loadWorkspaceMembers()});
  $('members-back')?.addEventListener('click',()=>hide('workspace-members-panel'));
- async function loadWorkspaceMembers(){const host=$('workspace-members-list');if(!host||!vault)return;host.replaceChildren();try{const {data,error}=await sb.rpc('list_vault_members',{p_vault_id:vault.id});if(error)throw error;(data||[]).forEach(member=>{const row=document.createElement('div');row.className='workspace-member-row';const details=document.createElement('div');details.className='workspace-member-details';const title=document.createElement('b');title.textContent=member.display_name||member.username||'Workspace member';const sub=document.createElement('small');sub.textContent='@'+(member.username||'user')+' · '+member.role;details.append(title,sub);row.append(details);if(member.role!=='owner'&&vault.owner_id===profile?.user_id){const transfer=document.createElement('button');transfer.type='button';transfer.className='member-transfer-button';transfer.textContent='Make owner';transfer.onclick=async()=>{if(!confirm('Transfer ownership of "'+(vault.name||'this workspace')+'" to '+(member.display_name||member.username)+'? You will become a regular member.'))return;transfer.disabled=true;try{const {error:transferError}=await sb.rpc('transfer_vault_ownership',{p_vault_id:vault.id,p_new_owner_id:member.user_id});if(transferError)throw transferError;vault={...vault,owner_id:member.user_id};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('share-vault')?.classList.add('hidden');$('profile-share-workspace')?.classList.add('hidden');msg('members-message','Workspace ownership transferred. Your account remains a member.');await loadWorkspaceMembers()}catch(err){msg('members-message','Could not transfer ownership: '+(err.message||'Run supabase/onespace-account-management.sql first.'));transfer.disabled=false}};row.append(transfer);const remove=document.createElement('button');remove.type='button';remove.className='member-remove-button';remove.textContent='Remove';remove.onclick=async()=>{if(!confirm('Remove '+(member.display_name||member.username)+' from this workspace? They will lose access, but shared files and workspace data will remain.'))return;remove.disabled=true;try{const {error:removeError}=await sb.rpc('remove_vault_member',{p_vault_id:vault.id,p_user_id:member.user_id});if(removeError)throw removeError;row.remove();msg('members-message','Member removed from this workspace.')}catch(err){msg('members-message','Could not remove member: '+(err.message||'Unknown error'));remove.disabled=false}};row.append(remove)}host.append(row)});if(!(data||[]).length)host.textContent='No workspace members found.';msg('members-message',(data||[]).length&&!host.querySelector('button')?'You can view everyone in this workspace. Only the owner can manage membership.':'')}catch(err){msg('members-message','Could not load members: '+(err.message||'Run the updated workspace-code SQL in the Supabase SQL Editor.'))}}
+ async function loadWorkspaceMembers(){
+  const host=$('workspace-members-list');if(!host)return;
+  host.replaceChildren();
+  if(!vault){msg('members-message','Open a workspace to view its members.');return}
+  const loading=document.createElement('p');loading.className='muted';loading.textContent='Loading members…';host.append(loading);
+  try{
+   const {data,error}=await sb.rpc('onespace_list_workspace_members',{p_vault_id:vault.id});
+   if(error)throw error;
+   host.replaceChildren();
+   const members=data||[];
+   if(!members.length){host.textContent='No members were returned for this workspace.';msg('members-message','');return}
+   members.forEach(member=>{
+    const row=document.createElement('div');row.className='workspace-member-row';
+    const details=document.createElement('div');details.className='workspace-member-details';
+    const title=document.createElement('b');title.textContent=member.display_name||member.username||'Workspace member';
+    const sub=document.createElement('small');sub.textContent='@'+(member.username||'user')+' · '+member.role;
+    details.append(title,sub);row.append(details);
+    if(member.role!=='owner'&&vault.owner_id===profile?.user_id){
+     const transfer=document.createElement('button');transfer.type='button';transfer.className='member-transfer-button';transfer.textContent='Make owner';
+     transfer.onclick=async()=>{
+      if(!confirm('Transfer ownership of "'+(vault.name||'this workspace')+'" to '+(member.display_name||member.username)+'? You will become a regular member.'))return;
+      transfer.disabled=true;
+      try{
+       const {error:transferError}=await sb.rpc('transfer_vault_ownership',{p_vault_id:vault.id,p_new_owner_id:member.user_id});
+       if(transferError)throw transferError;
+       vault={...vault,owner_id:member.user_id};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);
+       $('share-vault')?.classList.add('hidden');$('profile-share-workspace')?.classList.add('hidden');
+       msg('members-message','Workspace ownership transferred. Your account remains a member.');
+       await loadWorkspaceMembers();
+      }catch(err){msg('members-message','Could not transfer ownership: '+(err.message||'Please try again.'));transfer.disabled=false}
+     };
+     row.append(transfer);
+     const remove=document.createElement('button');remove.type='button';remove.className='member-remove-button';remove.textContent='Remove access';
+     remove.onclick=async()=>{
+      if(!confirm('Remove '+(member.display_name||member.username)+' from this workspace? Their OneSpace account and all shared workspace files will remain.'))return;
+      remove.disabled=true;remove.textContent='Removing…';
+      try{
+       const {error:removeError}=await sb.rpc('onespace_remove_workspace_member',{p_vault_id:vault.id,p_user_id:member.user_id});
+       if(removeError)throw removeError;
+       row.remove();msg('members-message','Workspace access removed. Their OneSpace account and shared files remain.');
+      }catch(err){msg('members-message','Could not remove access: '+(err.message||'Please try again.'));remove.disabled=false;remove.textContent='Remove access'}
+     };
+     row.append(remove);
+    }
+    host.append(row);
+   });
+   msg('members-message',vault.owner_id===profile?.user_id?'You can view everyone with access. You can remove members or transfer ownership.':'You can view everyone with access. Only the workspace owner can remove members.');
+  }catch(err){
+   host.replaceChildren();
+   const help=document.createElement('p');help.className='muted';help.textContent='The member list could not be loaded. Run the new supabase/onespace-member-directory.sql script in Supabase SQL Editor, then refresh.';
+   host.append(help);
+   msg('members-message','Member list error: '+(err.message||'Unknown database error'));
+  }
+ }
  if($('profile-manage-members'))$('profile-manage-members').classList.remove('hidden');
 
 $('profile-form').onsubmit=async e=>{e.preventDefault();const display_name=$('profile-name').value.trim(),username=$('profile-username').value.trim().toLowerCase(),password=$('profile-password').value;if(display_name.length<1||!/^[a-z0-9_]{3,24}$/.test(username)){msg('profile-message','Use a username with 3–24 letters, numbers or underscores.');return}try{msg('profile-message','Saving profile…');const {data:userData}=await sb.auth.getUser();const user=userData.user;const {data:existing,error:checkError}=await sb.from('vault_profiles').select('user_id').eq('username',username).neq('user_id',user.id).maybeSingle();if(checkError)throw checkError;if(existing)throw new Error('That username is already taken.');if(password&&password.length<8)throw new Error('New password must contain at least 8 characters.');if(username!==profile.username){const {error:authError}=await sb.auth.updateUser({email:loginEmail(username)});if(authError)throw authError}if(password){const {error:pwError}=await sb.auth.updateUser({password});if(pwError)throw pwError}const {error:updateError}=await sb.from('vault_profiles').update({display_name,username}).eq('user_id',user.id);if(updateError)throw updateError;profile={...profile,display_name,username};msg('account-label',display_name+' · @'+username);msg('profile-message','Profile updated successfully.');$('profile-password').value=''}catch(err){msg('profile-message',err.message)}};
