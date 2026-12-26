@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ffffff"/><path d="M256 256C182 152 79 157 79 248s103 96 177 8c74-104 177-99 177-8s-103 96-177 8Z" fill="none" stroke="#2865a4" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="256" r="12" fill="#2865a4"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <path d="M78 177c0-22 18-40 40-40h105l42 43h129c22 0 40 18 40 40v143c0 22-18 40-40 40H118c-22 0-40-18-40-40V177Z" fill="none" stroke="#245f9e" stroke-width="27" stroke-linejoin="round"/>
+  <path d="M260 205 352 256 260 307" fill="none" stroke="#245f9e" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M260 205 352 256 260 307" fill="none" stroke="#245f9e" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="238" cy="205" r="25" fill="#ffffff" stroke="#245f9e" stroke-width="23"/>
+  <circle cx="365" cy="256" r="25" fill="#ffffff" stroke="#245f9e" stroke-width="23"/>
+  <circle cx="238" cy="307" r="25" fill="#ffffff" stroke="#245f9e" stroke-width="23"/>
+</svg>
