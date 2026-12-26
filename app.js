@@ -217,7 +217,8 @@ async function loadWorkspaceCode(){
  if(!vault){$('share-display-id').textContent='No workspace selected';$('share-display-code').textContent='Unavailable';msg('share-message','Open a workspace you own, then choose Share workspace.');return}
  stopInviteCodeRefresh();approvalInviteUrl='';$('share-display-id').textContent='Loading…';$('share-display-code').textContent='Generating…';$('workspace-invite-link').textContent='Creating secure invitation…';updateInviteButtons(false);
  try{
-  const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
+  const rpcResult=await Promise.race([sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Supabase did not respond within 12 seconds. Check internet connection and confirm the SQL migration ran.')),12000))]);
+  const {data,error}=rpcResult;
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:null;
   if(!row?.invite_token||!row?.share_id||!row?.access_code)throw new Error('Supabase returned incomplete invitation details. Check the approval-invites SQL migration.');
