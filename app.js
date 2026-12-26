@@ -18,6 +18,10 @@ function applyAppTheme(theme){
 }
 try{applyAppTheme(localStorage.getItem(THEME_STORAGE_KEY)||'blue')}catch(_){applyAppTheme('blue')}
 let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='login',workspaceRows=[],currentView='home';
+let deferredInstallPrompt=null,appIsInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event});
+window.addEventListener('appinstalled',()=>{appIsInstalled=true;deferredInstallPrompt=null;alert('OneSpace has been installed successfully.')});
+
 function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove('hidden')}function stopViewerMedia(){const host=$('viewer-content');if(!host)return;host.querySelectorAll('video,audio').forEach(media=>{try{media.pause();media.currentTime=0;media.removeAttribute('src');media.querySelectorAll('source').forEach(source=>source.remove());media.load()}catch(_){}})}function hide(id){if(id==='viewer')stopViewerMedia();$(id).classList.add('hidden')}
 function authScreen(){hide('auth-loading');show('auth');hide('setup');hide('gallery')}
 async function route(user){
@@ -185,7 +189,24 @@ $('profile-back').onclick=()=>{hide('workspace-members-panel');hide('profile-pan
 $('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
 $('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
 
-$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ applyAppTheme(document.body.dataset.theme||'blue'); $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
+$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};
+$('install-onespace')?.addEventListener('click',async()=>{
+ $('account-menu').classList.add('hidden');
+ if(appIsInstalled){alert('OneSpace is already installed on this device.');return}
+ if(deferredInstallPrompt){
+  const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+  try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice?.outcome==='accepted')appIsInstalled=true;else deferredInstallPrompt=promptEvent}catch(error){console.warn('Install prompt unavailable:',error);deferredInstallPrompt=promptEvent;showInstallHelp()}
+  return;
+ }
+ showInstallHelp();
+});
+function showInstallHelp(){
+ const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/i.test(ua))alert('To add OneSpace to your Home Screen:\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap Add.');
+ else if(/Android/i.test(ua))alert('To install OneSpace:\n1. Open this page in Chrome.\n2. Tap the browser ⋮ menu.\n3. Choose “Install app” or “Add to Home screen”.');
+ else alert('To install OneSpace on your computer:\n1. Open this page in Chrome or Edge.\n2. Select the Install icon in the address bar, or open the browser menu.\n3. Choose “Install OneSpace”.');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ applyAppTheme(document.body.dataset.theme||'blue'); $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
 $('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
 $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value));
  $('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode()});
