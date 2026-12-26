@@ -386,6 +386,3 @@ button,.upload{cursor:pointer;font-family:inherit}
 #folder-view{touch-action:pan-y}
 .file-context-menu{z-index:2147483000;pointer-events:auto}
 .file-context-menu button{min-height:44px;touch-action:manipulation}
-
-/* v61: device clipboard paste action in folder context menu */
-.file-context-menu button{white-space:normal;line-height:1.25}
