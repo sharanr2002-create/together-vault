@@ -19,3 +19,5 @@ self.addEventListener('fetch',event=>{
 // Finalize v59 deployment after the app and shell updates.
 
 // v59: folder-only long-press cut/copy and blank-area paste; disable text selection.
+
+// Trigger final deployment for v59 folder gesture fix.
