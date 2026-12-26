@@ -1,5 +1,5 @@
-const CACHE='together-space-v72';
-const SHELL=['./','./index.html','./styles.css?v=v72','./app.js?v=v72','./manifest.webmanifest?v=72','./icon.svg'];
+const CACHE='together-space-v73';
+const SHELL=['./','./index.html','./styles.css?v=v73','./app.js?v=v73','./manifest.webmanifest?v=73','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v70')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
@@ -30,8 +30,8 @@ self.addEventListener('fetch',event=>{
 
 // Trigger final v70 deployment after the invite-link display refinement.
 
-// v72: owner-controlled automatic 8-digit invite code rotation every 3 minutes.
+// v73: owner-controlled automatic 8-digit invite code rotation every 3 minutes.
 
-// Re-trigger final v72 deploy after countdown correction.
+// Re-trigger final v73 deploy after countdown correction.
 
-// Final v72 deployment trigger.
+// Final v73 deployment trigger.
