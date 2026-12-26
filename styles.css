@@ -593,3 +593,77 @@ button,.upload{cursor:pointer;font-family:inherit}
  #folder-view .folder-title-row .folder-actions #folder-more-actions{min-width:42px}
  #folder-view .folder-title-row{padding:4px 0 8px}
 }
+
+
+/* v82: optional graphite accent theme. Layout and light surfaces remain unchanged. */
+body[data-theme="graphite"]{
+ --blue:#41464e;--blue-dark:#292e35;--pale:#eceef1;--action-blue:#41464e;
+ --action-blue-dark:#292e35;--action-pale:#eceef1;--action-border:#cfd3d8;
+}
+body[data-theme="graphite"] .primary,
+body[data-theme="graphite"] .notification-button,
+body[data-theme="graphite"] .folder.active,
+body[data-theme="graphite"] .topbar,
+body[data-theme="graphite"] .topbar .brand b,
+body[data-theme="graphite"] .notification-button,
+body[data-theme="graphite"] .folder-notification-count,
+body[data-theme="graphite"] .memory.is-selected .file-select-check{
+ background:#41464e!important;border-color:#41464e!important;color:#fff!important;
+}
+body[data-theme="graphite"] .topbar{border-bottom-color:#292e35!important}
+body[data-theme="graphite"] .secondary,
+body[data-theme="graphite"] .show-password,
+body[data-theme="graphite"] .back-button,
+body[data-theme="graphite"] .picker-login,
+body[data-theme="graphite"] .file-context-menu button,
+body[data-theme="graphite"] .folder-actions-menu button,
+body[data-theme="graphite"] .bulk-actions button{
+ background:#eceef1!important;border-color:#cfd3d8!important;color:#41464e!important;
+}
+body[data-theme="graphite"] .folder.active,
+body[data-theme="graphite"] .folder-nav .folder.active{border-color:#41464e!important}
+body[data-theme="graphite"] .workspace-choice-icon,
+body[data-theme="graphite"] .workspace-tile-mark,
+body[data-theme="graphite"] .picker-heading .eyebrow,
+body[data-theme="graphite"] .picker-create,
+body[data-theme="graphite"] .loading-mark,
+body[data-theme="graphite"] .document-preview,
+body[data-theme="graphite"] .file-tile,
+body[data-theme="graphite"] .notification-count,
+body[data-theme="graphite"] .notification-button svg,
+body[data-theme="graphite"] .invite-link-choice b,
+body[data-theme="graphite"] .memory.is-cut .memory-info b::before,
+body[data-theme="graphite"] .notes-editor-empty>span,
+body[data-theme="graphite"] .note-card-icon,
+body[data-theme="graphite"] .share-panel code,
+body[data-theme="graphite"] #share-panel code{
+ color:#41464e!important;
+}
+body[data-theme="graphite"] .workspace-choice-icon,
+body[data-theme="graphite"] .workspace-tile-art,
+body[data-theme="graphite"] .loading-mark,
+body[data-theme="graphite"] .document-preview,
+body[data-theme="graphite"] .file-tile,
+body[data-theme="graphite"] .notes-editor-empty>span,
+body[data-theme="graphite"] .note-card-icon{
+ background:#eceef1!important;
+}
+body[data-theme="graphite"] .workspace-tile-art{background:linear-gradient(145deg,#f2f3f5 0%,#e5e7ea 100%)!important}
+body[data-theme="graphite"] .workspace-tile-edit{color:#41464e!important}
+body[data-theme="graphite"] .home-intro .upload{
+ background:#b8bdc4!important;border-color:#9299a2!important;color:#292e35!important;
+}
+body[data-theme="graphite"] .home-intro .upload:hover{background:#a6acb4!important;border-color:#7f8791!important;color:#20252b!important}
+body[data-theme="graphite"] .folder-notification-count{background:#41464e!important}
+body[data-theme="graphite"] .memory.is-selected{outline-color:#737b85!important}
+body[data-theme="graphite"] .file-select-check{color:#41464e!important}
+body[data-theme="graphite"] .file-select-check,
+body[data-theme="graphite"] .memory.is-selected .file-select-check{background:#41464e!important;color:#fff!important}
+body[data-theme="graphite"] .note-list-item.active{border-color:#b9bec5!important;background:#eceef1!important}
+body[data-theme="graphite"] .notes-editor-wrap,
+body[data-theme="graphite"] .note-card{background:linear-gradient(145deg,#fff 0%,#f7f8f9 100%)!important;border-color:#dfe2e6!important;box-shadow:0 4px 12px #20252b0d!important}
+body[data-theme="graphite"] .share-panel code,
+body[data-theme="graphite"] #share-panel code{background:linear-gradient(145deg,#fff,#eceef1)!important;border-color:#cfd3d8!important}
+body[data-theme="graphite"] .invite-share-actions,
+body[data-theme="graphite"] .auto-rotate-setting{background:linear-gradient(145deg,#fff,#f1f2f4)!important;border-color:#d4d7dc!important;color:#41464e!important}
+body[data-theme="graphite"] .auto-rotate-setting input{accent-color:#41464e}
