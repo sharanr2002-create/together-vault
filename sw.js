@@ -1,4 +1,4 @@
-const CACHE='one-space-v92';
+const CACHE='one-space-v93';
 const SHELL=['./','./index.html','./styles.css?v=v87','./app.js?v=v89','./manifest.webmanifest?v=92','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith('together-space-')||key.startsWith('one-space-'))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
@@ -62,4 +62,6 @@ self.addEventListener('fetch',event=>{
 
 // v89: rebrand the installable PWA and all visible app copy to One Space.
 
-// v92: wordmark overline applies to PAC only; E remains unlined.
+// v93: wordmark overline applies to PAC only; E remains unlined.
+
+// v93: tighten PAC overline alignment to match the One underline spacing.
