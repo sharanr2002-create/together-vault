@@ -27,7 +27,7 @@ async function route(user){
  $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
  $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'Together Space';
  const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
- hide('home-view');hide('folder-view');hide('profile-panel');hide('share-panel');show('workspace-picker');
+ hide('home-view');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('workspace-picker');
  renderWorkspacePicker();
 }
 async function renderWorkspacePicker(){
@@ -74,9 +74,9 @@ async function enterWorkspace(id){
  vault=selected;currentFolderId=null;currentView='home';initialiseWorkspaceNotifications();
  $('workspace-title').textContent=vault.name||'Together Space';
  $('workspace-select').value=vault.id;
- hide('workspace-picker');hide('folder-view');hide('profile-panel');hide('share-panel');show('home-view');
+ hide('workspace-picker');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('home-view');
  ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
- await loadMedia();window.scrollTo(0,0);
+ await loadMedia();await loadNotes();window.scrollTo(0,0);
 }
 function setAuthMode(mode){authMode=mode;$('name-field').classList.toggle('hidden',mode==='login');$('display-name').required=mode==='signup';$('auth-submit').textContent=mode==='signup'?'Create account':'Sign in';$('auth-toggle').textContent=mode==='signup'?'Already have an account? Sign in':'New here? Create account';$('auth-subtitle').textContent=mode==='signup'?'Create your account once':'Sign in to your workspace';$('password').autocomplete=mode==='signup'?'new-password':'current-password';msg('auth-message','')}
 $('auth-toggle').addEventListener('click',event=>{
@@ -119,12 +119,12 @@ $('create-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','
 $('join-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','Checking code…');const {error}=await sb.rpc('join_private_vault',{p_access_code:$('join-code').value});if(error)throw error;await route((await sb.auth.getUser()).data.user)}catch(err){msg('setup-message',err.message)}};
 $('setup-signout').onclick=()=>sb.auth.signOut();$('signout').onclick=()=>sb.auth.signOut();
 $('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
-$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('workspace-title').textContent=vault.name||'Together Space';await loadMedia()}};
+$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('workspace-title').textContent=vault.name||'Together Space';await loadMedia();await loadNotes()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{sb.auth.signOut()}};
 $('profile-back').onclick=()=>{hide('profile-panel');show('home-view')};
-$('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
+$('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
 $('share-back').onclick=()=>{hide('share-panel');show('home-view')};
 
 $('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
@@ -402,6 +402,79 @@ async function uploadFiles(fileList){
   document.querySelectorAll('input[type=file]').forEach(x=>x.value='');buttons.forEach(b=>b.classList.remove('busy'));
  }
 }
+
+// Workspace notes: Unicode text is stored verbatim; only the device's optional English spellchecker is enabled.
+let noteRows=[],activeNote=null,notesSaveChain=Promise.resolve(),notesSaveTimer=null;
+function renderNotesList(){
+ const host=$('notes-list');host.replaceChildren();
+ $('notes-list-empty').classList.toggle('hidden',noteRows.length>0);
+ noteRows.forEach(note=>{
+  const button=document.createElement('button');button.type='button';button.className='note-list-item'+(activeNote?.id===note.id?' active':'');
+  const title=document.createElement('b');title.textContent=note.title||'Untitled note';
+  const preview=document.createElement('small');preview.textContent=(note.content||'').replace(/\s+/g,' ').slice(0,64)||'Empty note';
+  const date=document.createElement('small');date.className='note-list-date';date.textContent=new Date(note.updated_at||note.created_at).toLocaleDateString();
+  button.append(title,preview,date);button.onclick=()=>openNote(note.id);host.append(button);
+ });
+}
+function showNoteEditor(){
+ const has=!!activeNote;$('notes-editor-empty').classList.toggle('hidden',has);$('notes-editor').classList.toggle('hidden',!has);
+ if(has){$('note-title').value=activeNote.title||'';$('note-content').value=activeNote.content||'';$('note-status').textContent='Saved'}
+ renderNotesList();
+}
+async function loadNotes(){
+ if(!vault)return;
+ const {data,error}=await sb.from('workspace_notes').select('*').eq('vault_id',vault.id).order('updated_at',{ascending:false});
+ if(error){msg('notes-message','Notes need a one-time Supabase setup. Run supabase/workspace-notes.sql, then refresh. Details: '+error.message);noteRows=[];renderNotesList();return}
+ noteRows=data||[];
+ if(activeNote){const latest=noteRows.find(n=>n.id===activeNote.id);if(latest)activeNote=latest;else activeNote=null}
+ renderNotesList();showNoteEditor();
+}
+async function openNotes(){
+ if(!vault)return;
+ hide('home-view');hide('folder-view');hide('profile-panel');hide('share-panel');show('notes-view');
+ await loadNotes();window.scrollTo(0,0);
+}
+async function openNote(id){
+ await saveActiveNote();
+ const note=noteRows.find(n=>n.id===id);if(!note)return;
+ activeNote={...note};showNoteEditor();
+}
+async function createNote(){
+ if(!vault)return;
+ await saveActiveNote();
+ const proposed=prompt('Give your note a name:','Untitled note');
+ if(proposed===null)return;
+ const title=proposed.trim();if(!title){alert('Please enter a name for your note.');return}
+ try{
+  msg('notes-message','Creating note…');
+  const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;
+  const {data,error}=await sb.from('workspace_notes').insert({vault_id:vault.id,title,content:'',created_by:userData.user.id}).select('*').single();
+  if(error)throw error;
+  noteRows.unshift(data);activeNote=data;showNoteEditor();msg('notes-message','');$('note-content').focus();
+ }catch(err){msg('notes-message','Could not create note: '+(err.message||'Unknown error'))}
+}
+function saveActiveNote(){
+ if(!activeNote||!vault)return Promise.resolve(true);
+ const snapshot={id:activeNote.id,title:$('note-title').value.trim()||'Untitled note',content:$('note-content').value};
+ $('note-status').textContent='Saving…';
+ notesSaveChain=notesSaveChain.then(async()=>{
+  const {data,error}=await sb.from('workspace_notes').update({title:snapshot.title,content:snapshot.content,updated_at:new Date().toISOString()}).eq('id',snapshot.id).eq('vault_id',vault.id).select('*').maybeSingle();
+  if(error)throw error;if(!data)throw new Error('The note was not saved. Check workspace note permissions.');
+  noteRows=noteRows.map(n=>n.id===snapshot.id?data:n);
+  if(activeNote?.id===snapshot.id){activeNote=data;$('note-status').textContent='Saved';}
+  renderNotesList();return true;
+ }).catch(err=>{if(activeNote?.id===snapshot.id)$('note-status').textContent='Not saved';msg('notes-message','Could not save note: '+(err.message||'Unknown error'));return false});
+ return notesSaveChain;
+}
+function scheduleNoteSave(){if(!activeNote)return;$('note-status').textContent='Unsaved changes';clearTimeout(notesSaveTimer);notesSaveTimer=setTimeout(()=>saveActiveNote(),900)}
+$('open-notes').onclick=openNotes;
+$('notes-back').onclick=async()=>{await saveActiveNote();hide('notes-view');show('home-view');window.scrollTo(0,0)};
+$('new-note').onclick=createNote;$('new-note-small').onclick=createNote;
+$('note-title').addEventListener('input',scheduleNoteSave);
+$('note-content').addEventListener('input',scheduleNoteSave);
+$('note-title').addEventListener('blur',()=>saveActiveNote());
+$('save-note').onclick=async()=>{const ok=await saveActiveNote();if(ok)msg('notes-message','Note saved.')};
+
 $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').onchange=e=>uploadFiles(e.target.files);
 
 
@@ -409,7 +482,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=60',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=64',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
