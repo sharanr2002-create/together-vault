@@ -18,7 +18,15 @@ async function route(user){
  const {data,error}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});
  if(error){show('setup');hide('auth');hide('gallery');msg('setup-message',error.message);return}
  workspaceRows=[...new Map((data||[]).map(x=>x.vaults).filter(Boolean).map(w=>[w.id,w])).values()];
- if(!workspaceRows.length){show('setup');hide('auth');hide('gallery');return}
+ if(!workspaceRows.length){
+  show('setup');hide('auth');hide('gallery');
+  const guest=!!user.is_anonymous;
+  $('create-form').classList.toggle('hidden',guest);
+  $('join-code').value='';
+  if(guest)msg('setup-message','You are signed in as a fresh guest. Enter the workspace access code shared with you to join.');
+  else msg('setup-message','');
+  return;
+ }
  vault=workspaceRows.find(x=>x.id===vault?.id)||workspaceRows[0];
  hide('auth-loading');hide('auth');hide('setup');show('gallery');
  msg('account-label',p.display_name+' · @'+p.username);
@@ -99,32 +107,19 @@ async function restoreSavedSession(){
  try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  if(inviteCode){
-   if(status)status.textContent='Opening your workspace invitation…';
-   let user=data.session?.user||null;
-   if(!user){
-    const {data:guestData,error:guestError}=await sb.auth.signInAnonymously();
-    if(guestError)throw new Error('Password-free invitation access is not enabled yet. Ask the workspace owner to enable Anonymous Sign-Ins in Supabase Authentication settings. Details: '+guestError.message);
-    user=guestData.user;
-   }
-   if(!user)throw new Error('Could not create a guest session. Please reopen the invitation link.');
-   const {data:existingProfile,error:profileError}=await sb.from('vault_profiles').select('user_id,display_name,username').eq('user_id',user.id).maybeSingle();
-   if(profileError)throw profileError;
-   if(!existingProfile){
-    const guestUsername='guest_'+user.id.replace(/-/g,'').slice(0,10).toLowerCase();
-    const {error:createProfileError}=await sb.from('vault_profiles').insert({user_id:user.id,display_name:'Workspace guest',username:guestUsername});
-    if(createProfileError)throw createProfileError;
-   }
-   if(status)status.textContent='Joining the shared workspace…';
-   const {error:joinError}=await sb.rpc('join_private_vault',{p_access_code:inviteCode});
-   if(joinError){
-    const {data:memberships,error:membershipError}=await sb.from('vault_members').select('vault_id').eq('user_id',user.id);
-    if(membershipError)throw membershipError;
-    if(!memberships?.length)throw joinError;
-    throw new Error('This signed-in account already belongs to a workspace. To accept this invitation separately, open the invite link in a private browser tab or on another device.');
-   }
+  if(inviteCode&&!data.session){
+   // A signed-out recipient starts a fresh guest session, but must enter the
+   // shared code themselves. Never consume the code embedded in the invite URL.
+   if(status)status.textContent='Preparing a fresh workspace sign-in…';
+   const {data:guestData,error:guestError}=await sb.auth.signInAnonymously();
+   if(guestError)throw new Error('Password-free code entry is not enabled yet. Ask the workspace owner to enable Anonymous Sign-Ins in Supabase Authentication settings. Details: '+guestError.message);
+   const user=guestData.user;
+   if(!user)throw new Error('Could not start a fresh session. Please reopen the invitation link.');
+   const guestUsername='guest_'+user.id.replace(/-/g,'').slice(0,10).toLowerCase();
+   const {error:createProfileError}=await sb.from('vault_profiles').insert({user_id:user.id,display_name:'Workspace guest',username:guestUsername});
+   if(createProfileError)throw createProfileError;
    history.replaceState(null,'',window.location.pathname+window.location.search);
-   if(status)status.textContent='Workspace joined. Loading your shared files…';
+   if(status)status.textContent='Enter the workspace access code to continue.';
    await route(user);
    return;
   }
