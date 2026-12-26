@@ -217,21 +217,21 @@ async function loadWorkspaceCode(){
  const idEl=$('share-display-id'),codeEl=$('share-display-code'),linkEl=$('workspace-invite-link');
  if(!vault){idEl.textContent='No workspace selected';codeEl.textContent='Unavailable';linkEl.textContent='';msg('share-message','Open a workspace you own, then choose Share workspace.');return}
  stopInviteCodeRefresh();approvalInviteUrl='';idEl.textContent='Loading…';codeEl.textContent='Loading…';linkEl.textContent='Preparing secure invitation…';updateInviteButtons(false);msg('share-message','');
- const timeout=(label)=>new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out. Check your connection and Supabase SQL setup.')),10000));
+ const withTimeout=async(promise,label)=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out. Please check your connection and Supabase SQL migration.')),12000)})])}finally{clearTimeout(timer)}};
  try{
-  const [profileResult,codeResult]=await Promise.all([
-   Promise.race([sb.from('vault_profiles').select('share_id').eq('user_id',profile.user_id).single(),timeout('Loading Shared ID')]),
-   Promise.race([sb.rpc('get_onespace_share_invite',{p_vault_id:vault.id}),timeout('Loading access code')])
-  ]);
-  if(profileResult.error)throw new Error('Shared ID: '+profileResult.error.message);
+  // The signed-in profile was already loaded during authentication. Use its Shared ID
+  // directly instead of making a second RLS-protected table request here.
+  const sid=profile?.share_id;
+  if(!sid)throw new Error('Your account profile does not contain a Shared ID. Sign out and sign in again to refresh your profile.');
+  const codeResult=await withTimeout(sb.rpc('get_onespace_share_invite',{p_vault_id:vault.id}),'Loading the 8-digit access code');
   if(codeResult.error)throw new Error('Access code: '+codeResult.error.message);
   const codeRow=Array.isArray(codeResult.data)?codeResult.data[0]:codeResult.data;
-  const sid=profileResult.data?.share_id,accessCode=codeRow?.access_code;
+  const accessCode=codeRow?.access_code;
   if(!sid)throw new Error('Your permanent Shared ID is missing. Run the Share ID SQL migration.');
   if(!accessCode)throw new Error('The 8-digit access code is missing. Run the access-code SQL migration.');
   idEl.textContent=sid;codeEl.textContent=accessCode;
   try{
-   const inviteResult=await Promise.race([sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id}),timeout('Creating 15-minute invitation')]);
+   const inviteResult=await withTimeout(sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id}),'Creating the 15-minute invitation');
    if(inviteResult.error)throw inviteResult.error;
    const row=Array.isArray(inviteResult.data)?inviteResult.data[0]:inviteResult.data;
    if(!row?.invite_token)throw new Error('The invitation service returned no secure link.');
