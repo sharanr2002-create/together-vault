@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Together Space"><meta name="application-name" content="Together Space"><meta property="og:site_name" content="Together Space"><link rel="manifest" href="./manifest.webmanifest?v=42"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css?v=42"><title>Together Space</title></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Together Space"><meta name="application-name" content="Together Space"><meta property="og:site_name" content="Together Space"><link rel="manifest" href="./manifest.webmanifest?v=43"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./styles.css?v=43"><title>Together Space</title></head>
 <body><header class="topbar"><a class="brand" href="./"><span><b>Together Space</b><small>Shared workspace</small></span></a><div class="topbar-actions"><button id="refresh-button" class="refresh-button" type="button" aria-label="Refresh shared workspace">↻ Refresh</button><span id="status">PRIVATE</span></div></header><main>
 <div id="auth-loading" class="auth-loading"><span class="loading-mark">∞</span><b>Together Space</b><p>Restoring your saved session…</p></div>
 <section id="auth" class="auth-screen hidden"><div class="auth-heading"><h1>Together Space</h1><p id="auth-subtitle">Sign in to your workspace</p></div><div class="panel"><form id="auth-form"><label id="name-field" class="hidden">Full name<input id="display-name" maxlength="60" placeholder="Enter your name"></label><label>Username<input id="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" required placeholder="Choose a username" autocomplete="username"></label><label>Password<div class="password-wrap"><input id="password" type="password" minlength="8" required placeholder="At least 8 characters" autocomplete="current-password"><button type="button" class="show-password" data-toggle-password="password" aria-label="Show password">Show</button></div></label><button type="submit" class="primary" id="auth-submit">Sign in</button><button type="button" class="quiet" id="auth-toggle">New here? Create account</button><p id="auth-message" class="message"></p><p class="muted">You stay signed in on this device.</p></form></div></section>
@@ -21,19 +21,57 @@
 </div><p id="upload-message" class="message"></p><p id="refresh-message" class="message" aria-live="polite"></p></div>
 <div id="folder-view" class="folder-view hidden"><button id="folder-back" class="back-button">← Back to folders</button><div class="folder-title-row"><div><p class="eyebrow">WORKSPACE FOLDER</p><h2 id="folder-title">Recent</h2></div><div class="folder-actions"><button id="new-folder-button" class="secondary" type="button">＋ New folder</button><label class="primary upload">＋ Upload<input id="folder-file-input" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" multiple></label></div></div><div id="subfolder-list" class="subfolder-list"></div><div class="folder-tools"><div class="search-field"><input id="folder-search" type="search" placeholder="Search in this folder…"><button class="clear-search" id="clear-folder-search" type="button" aria-label="Clear search" title="Clear search">×</button></div><select id="folder-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></div><p id="folder-message" class="message"></p><div id="grid" class="grid"></div><div id="empty" class="empty hidden"><h2>No files here</h2><p>Upload a file to this workspace.</p></div></div>
 </section></main><div id="viewer" class="viewer hidden"><button id="viewer-close">×</button><div id="viewer-content"></div></div><script>
-window.setTimeout(function(){
- const loading=document.getElementById('auth-loading');
- const auth=document.getElementById('auth');
- if(loading && !loading.classList.contains('hidden') && auth){
-  loading.classList.add('hidden');auth.classList.remove('hidden');
-  const message=document.getElementById('auth-message');
-  if(message)message.textContent='The saved session could not be checked. You can sign in below; your cloud files have not been deleted.';
- }
-},8000);
-window.addEventListener('error',function(){
- const loading=document.getElementById('auth-loading');
- const auth=document.getElementById('auth');
- if(loading && auth && !loading.classList.contains('hidden')){loading.classList.add('hidden');auth.classList.remove('hidden');}
-});
+(function () {
+  var sources = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+    'https://unpkg.com/@supabase/supabase-js@2'
+  ];
+  var index = 0;
+  var loading = document.getElementById('auth-loading');
+  var auth = document.getElementById('auth');
+  var message = document.getElementById('auth-message');
+  var refresh = document.getElementById('refresh-button');
+  function retryMessage() {
+    if (loading) loading.classList.add('hidden');
+    if (auth) auth.classList.remove('hidden');
+    if (message) message.textContent = 'The secure sign-in library could not be reached. Check your internet connection and tap Refresh. Your saved account and cloud files have not been changed.';
+    if (refresh) refresh.onclick = function () { window.location.reload(); };
+  }
+  function loadApp() {
+    var app = document.createElement('script');
+    app.src = './app.js?v=43';
+    app.onload = function () {
+      if (loading && !loading.classList.contains('hidden')) {
+        loading.classList.add('hidden');
+        if (auth) auth.classList.remove('hidden');
+        if (message) message.textContent = 'App startup did not finish. Tap Refresh to retry.';
+      }
+    };
+    app.onerror = retryMessage;
+    document.body.appendChild(app);
+  }
+  function loadSdk() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      loadApp();
+      return;
+    }
+    if (index >= sources.length) { retryMessage(); return; }
+    var script = document.createElement('script');
+    script.src = sources[index++];
+    script.onload = function () {
+      if (window.supabase && typeof window.supabase.createClient === 'function') loadApp();
+      else loadSdk();
+    };
+    script.onerror = loadSdk;
+    document.head.appendChild(script);
+  }
+  window.addEventListener('error', function (event) {
+    if (event.filename && event.filename.indexOf('/app.js') !== -1) {
+      if (message) message.textContent = 'App startup error: ' + (event.message || 'Unknown script error') + '. Tap Refresh to retry.';
+      if (refresh) refresh.onclick = function () { window.location.reload(); };
+    }
+  });
+  loadSdk();
+})();
 </script>
-<script type="module" src="./app.js?v=42"></script></body></html>
+<script type="module" src="./app.js?v=43"></script></body></html>
