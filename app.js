@@ -196,9 +196,10 @@ function startInviteCodeRefresh(){
    $('vault-code').textContent=data;
    const invite=getWorkspaceInvite();
    if(invite&&$('workspace-invite-link'))$('workspace-invite-link').textContent=invite.inviteUrl;
+   inviteNextRefreshAt=Date.now()+180000;
    msg('share-message','A new 8-digit workspace code is active. Previously shared invitation links have expired.');
   }
-  inviteNextRefreshAt=Date.now()+180000;updateCountdown();
+  updateCountdown();
  },20000);
 }
 async function setInviteAutoRotate(enabled){
