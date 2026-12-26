@@ -27,3 +27,5 @@ self.addEventListener('fetch',event=>{
 // v69: share workspace invite from profile with native share, WhatsApp, and email.
 
 // v70: automatic password-free workspace invite link, separate from normal app login.
+
+// Trigger final v70 deployment after the invite-link display refinement.
