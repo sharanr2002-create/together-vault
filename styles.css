@@ -254,3 +254,21 @@ button,.upload{cursor:pointer;font-family:inherit}
 .notification-button{background:#2463a5!important;border-color:#2463a5!important;color:#fff!important}
 .notification-button svg{width:21px;height:21px;stroke:#fff;fill:none}
 .notification-count{background:#2463a5!important;color:#fff!important;border-color:#fff!important}
+
+
+/* v47: white notification control with blue outline; dark-blue unread badges */
+.notification-button{
+  background:#fff!important;
+  border:1.5px solid #174a86!important;
+  color:#174a86!important;
+}
+.notification-button svg{
+  stroke:#174a86!important;
+  fill:none!important;
+}
+.notification-count,
+.folder-notification-count{
+  background:#123f78!important;
+  color:#fff!important;
+  border-color:#fff!important;
+}
