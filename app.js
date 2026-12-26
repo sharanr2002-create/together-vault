@@ -97,7 +97,19 @@ $('auth-toggle').addEventListener('click',event=>{
  setAuthMode(authMode==='signup'?'login':'signup');
 },true);
 setAuthMode('login');
-$('picker-login')?.addEventListener('click',()=>{authScreen();setAuthMode('login');window.scrollTo(0,0)});
+$('picker-login')?.addEventListener('click',async()=>{
+ authScreen();setAuthMode('login');
+ const back=$('auth-back-workspace');
+ if(back)back.classList.add('hidden');
+ try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session&&workspaceRows.length&&back)back.classList.remove('hidden')}catch(error){console.warn('Could not check saved session for workspace shortcut:',error)}
+ window.scrollTo(0,0);
+});
+$('auth-back-workspace')?.addEventListener('click',()=>{
+ if(!workspaceRows.length)return;
+ hide('auth');show('gallery');hide('profile-panel');hide('share-panel');hide('workspace-members-panel');
+ hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');
+ renderWorkspacePicker();window.scrollTo(0,0);
+});
 $('auth-submit').type='submit';$('auth-toggle').type='button';
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const field=$(button.dataset.togglePassword);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',visible?'Hide password':'Show password')});
 const loginEmail=username=>username.toLowerCase()+'@worktogether.invalid';
