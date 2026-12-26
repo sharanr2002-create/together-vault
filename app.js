@@ -8,7 +8,16 @@ const SUPABASE_URL='https://bojgmkriyollocqztztj.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_74O9VaxbxfVvDLDYKKt3vA_rEaeQtDE';
 const BUCKET='vault-media';
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-const $=id=>document.getElementById(id);let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='login',workspaceRows=[],currentView='home';
+const $=id=>document.getElementById(id);
+const THEME_STORAGE_KEY='together-space-theme';
+function applyAppTheme(theme){
+ const selected=theme==='graphite'?'graphite':'blue';
+ document.body.dataset.theme=selected;
+ try{localStorage.setItem(THEME_STORAGE_KEY,selected)}catch(_){}
+ const picker=$('appearance-theme');if(picker)picker.value=selected;
+}
+try{applyAppTheme(localStorage.getItem(THEME_STORAGE_KEY)||'blue')}catch(_){applyAppTheme('blue')}
+let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='login',workspaceRows=[],currentView='home';
 function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove('hidden')}function stopViewerMedia(){const host=$('viewer-content');if(!host)return;host.querySelectorAll('video,audio').forEach(media=>{try{media.pause();media.currentTime=0;media.removeAttribute('src');media.querySelectorAll('source').forEach(source=>source.remove());media.load()}catch(_){}})}function hide(id){if(id==='viewer')stopViewerMedia();$(id).classList.add('hidden')}
 function authScreen(){hide('auth-loading');show('auth');hide('setup');hide('gallery')}
 async function route(user){
@@ -176,8 +185,9 @@ $('profile-back').onclick=()=>{hide('workspace-members-panel');hide('profile-pan
 $('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
 $('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
 
-$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
+$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ applyAppTheme(document.body.dataset.theme||'blue'); $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
 $('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
+$('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value));
  $('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode()});
  $('profile-manage-members')?.addEventListener('click',async()=>{msg('members-message','Loading workspace members…');show('workspace-members-panel');await loadWorkspaceMembers()});
  $('members-back')?.addEventListener('click',()=>hide('workspace-members-panel'));
