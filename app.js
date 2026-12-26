@@ -183,7 +183,7 @@ async function loadWorkspaceCode(){
  const {data,error}=await sb.rpc('get_vault_access_code',{p_vault_id:vault.id});
  if(error){$('vault-code').textContent='Unable to load code';msg('share-message','Run the workspace-code SQL update in Supabase, then reopen Share workspace.');updateInviteButtons(false);return}
  if(!data){$('vault-code').textContent='Not available';msg('share-message','This workspace was created before visible code storage. Reset the code once to set a new one; the old code cannot be recovered.');updateInviteButtons(false);return}
- $('vault-code').textContent=data;$('copy-code').disabled=false;updateInviteButtons(true);msg('share-message','Current workspace code'); 
+ $('vault-code').textContent=data;$('copy-code').disabled=false;const invite=getWorkspaceInvite();if(invite){if($('workspace-invite-link'))$('workspace-invite-link').textContent=invite.inviteUrl;if($('regular-app-link'))$('regular-app-link').textContent=invite.appUrl}updateInviteButtons(true);msg('share-message','Current workspace code. The invitation link joins automatically; the regular app link uses username and password.'); 
 }
 $('share-vault').onclick=async()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');show('share-panel');await loadWorkspaceCode()};
 $('close-share')?.addEventListener('click',()=>hide('share-panel'));
@@ -192,7 +192,7 @@ $('copy-code').onclick=async()=>{const code=$('vault-code').textContent;if(!code
 
 $('share-invite-native').onclick=async()=>{
  const invite=getWorkspaceInvite();if(!invite){msg('share-message','Load or reset the workspace code before sharing.');return}
- if(navigator.share){try{await navigator.share({title:'Join '+invite.name+' on Together Space',text:invite.message,url:invite.appUrl})}catch(error){if(error.name!=='AbortError')msg('share-message','Could not open the share sheet. Use WhatsApp or Email below.')}}else{try{await navigator.clipboard.writeText(invite.message);msg('share-message','Invite copied. Paste it into any messaging app.')}catch{msg('share-message','Sharing is not supported on this browser. Use WhatsApp or Email below.')}}
+ if(navigator.share){try{await navigator.share({title:'Join '+invite.name+' on Together Space',text:invite.message,url:invite.inviteUrl})}catch(error){if(error.name!=='AbortError')msg('share-message','Could not open the share sheet. Use WhatsApp or Email below.')}}else{try{await navigator.clipboard.writeText(invite.message);msg('share-message','Invite copied. Paste it into any messaging app.')}catch{msg('share-message','Sharing is not supported on this browser. Use WhatsApp or Email below.')}}
 };
 $('share-invite-whatsapp').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.open('https://wa.me/?text='+encodeURIComponent(invite.message),'_blank','noopener,noreferrer')};
 $('share-invite-email').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.location.href='mailto:?subject='+encodeURIComponent('Join '+invite.name+' on Together Space')+'&body='+encodeURIComponent(invite.message)};
