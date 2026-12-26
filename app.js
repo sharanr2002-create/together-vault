@@ -131,6 +131,7 @@ async function loadMedia(){
  if(token!==mediaLoadToken)return;
  if(error){msg('upload-message','Could not load files: '+error.message);return}
  mediaRows=data||[];
+ updateNotificationBadge();
  const {data:folders,error:folderError}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');
  if(folderError){msg('upload-message','Folder setup required: run the workspace folders SQL update.');folderRows=[];}else folderRows=folders||[];
  render();
@@ -147,13 +148,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{if(vault)loadMedia()});
 
 function notificationStorageKey(){return 'together-space-last-seen-'+(profile?.user_id||'guest')+'-'+(vault?.id||'workspace');}
-function notificationLastSeen(){try{return Number(localStorage.getItem(notificationStorageKey()))||Date.now()}catch{return Date.now()}}
+function notificationLastSeen(){try{const saved=localStorage.getItem(notificationStorageKey());return saved?Number(saved):Date.now()}catch{return Date.now()}}
 function markWorkspaceFilesSeen(){try{localStorage.setItem(notificationStorageKey(),String(Date.now()))}catch{}updateNotificationBadge()}
 function updateNotificationBadge(){
  const button=$('notification-button'),badge=$('notification-count');if(!button||!badge)return;
- const lastSeen=notificationLastSeen(),userId=profile?.user_id;
- const unread=mediaRows.filter(item=>item.uploader_id&&item.uploader_id!==userId&&new Date(item.created_at||0).getTime()>lastSeen).length;
- badge.textContent=unread>99?'99+':String(unread);badge.classList.toggle('hidden',unread===0);
+ const lastSeen=notificationLastSeen();
+ const unread=mediaRows.filter(item=>{const created=new Date(item.created_at||0).getTime();return Number.isFinite(created)&&created>lastSeen}).length;
+ badge.textContent=String(unread);badge.classList.toggle('hidden',unread===0);
  button.setAttribute('aria-label',unread?unread+' new files added':'No new files');
 }
 function initialiseWorkspaceNotifications(){try{const key=notificationStorageKey();if(!localStorage.getItem(key))localStorage.setItem(key,String(Date.now()))}catch{}updateNotificationBadge()}
