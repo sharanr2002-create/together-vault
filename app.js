@@ -225,9 +225,12 @@ function showFileContextMenu(x,y,item){
  document.body.append(menu);
 }
 function folderContextTarget(target){return target?.closest?.('.memory')||null}
+function isFolderInteractiveTarget(target){
+ return !!target?.closest?.('.memory,.subfolder-card,button,input,select,textarea,label,a,[contenteditable="true"],.file-context-menu');
+}
 function isBlankFolderArea(target){
- if(!target||!folderSurface?.contains(target))return false;
- return !target.closest('.memory,.subfolder-card,button,input,select,textarea,label,a,[contenteditable="true"],.folder-tools,.back-button,.file-context-menu');
+ if(!target||!folderSurface?.contains(target)||isFolderInteractiveTarget(target))return false;
+ return true;
 }
 function resolveFolderContextItem(card){if(!card)return null;const id=card.dataset.fileId;return mediaRows.find(item=>item.id===id)||null}
 const folderSurface=$('folder-view');
@@ -251,7 +254,7 @@ folderSurface?.addEventListener('pointerdown',e=>{
  touchHoldTimer=setTimeout(()=>{
   suppressFolderClick=true;
   showFileContextMenu(e.clientX,e.clientY,item||null);
-  setTimeout(()=>{suppressFolderClick=false},900);
+  setTimeout(()=>{suppressFolderClick=false},1100);
  },550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(type=>folderSurface?.addEventListener(type,()=>clearTimeout(touchHoldTimer),{passive:true}));
@@ -404,7 +407,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=58',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=59',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
