@@ -1,6 +1,6 @@
 {
   "name": "Together Space",
-  "short_name": "Together",
+  "short_name": "Together Space",
   "description": "A private shared space for your photos, videos, audio and documents.",
   "start_url": "./",
   "scope": "./",
