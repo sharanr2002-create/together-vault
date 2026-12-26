@@ -11,3 +11,5 @@ self.addEventListener('fetch',event=>{
  event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}return response})));
 });
 // Rebuild deployment after the Together Space clipboard update.
+
+// Refresh deployment after contextual paste-area gesture refinement.
