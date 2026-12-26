@@ -203,3 +203,16 @@ button,.upload{cursor:pointer;font-family:inherit}
  .workspace-tile-edit{top:15px;right:15px;width:31px;height:31px}
  .picker-create{width:100%;margin-top:18px}
 }
+
+
+/* v27: readable three-dot menus, uncluttered file cards and compact workspace creation */
+.memory .delete-file{display:none!important}
+.item-menu-wrap{position:relative;z-index:6}
+.item-menu{width:220px;min-width:220px;max-width:min(82vw,260px);padding:7px;overflow:visible}
+.item-menu button{display:block;width:100%;min-height:44px;padding:12px 14px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35;text-align:left;font-size:14px}
+.item-menu .menu-danger{color:#b43d49}
+.workspace-tile{padding-bottom:8px}
+.workspace-tile-delete{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 2px;border:1px solid #e4aeb4;border-radius:50%;background:#fff7f7;color:#ad3945;font-size:17px;line-height:1}
+.workspace-tile-delete:active{transform:scale(.94)}
+.picker-create{display:flex!important;align-items:center;justify-content:center;width:44px!important;min-width:44px;min-height:44px!important;height:44px;margin:14px auto 0!important;padding:0!important;border:1px solid #d9e5f2!important;border-radius:50%!important;background:#fff!important;color:#2865a4!important;box-shadow:0 3px 12px #17365b12;font-size:25px!important;line-height:1}
+@media(max-width:650px){.item-menu{right:0;left:auto;width:210px;min-width:210px;max-width:calc(100vw - 56px)}.item-menu button{min-height:46px;padding:12px 14px;font-size:14px}.workspace-tile-delete{width:32px;height:32px}}
