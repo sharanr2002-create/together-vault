@@ -471,3 +471,12 @@ button,.upload{cursor:pointer;font-family:inherit}
 .invite-link-choice b{font-size:12px;color:#24558a}
 .invite-link-choice code{display:block;max-width:100%;overflow-wrap:anywhere;padding:9px;border-radius:8px;background:#f1f6fc;color:#294766;font-size:11px;line-height:1.5}
 .invite-link-choice button{justify-self:start;min-height:38px}
+
+
+/* v71: automatic three-minute access-code rotation setting. */
+.auto-rotate-setting{display:flex;align-items:flex-start;gap:11px;margin:12px 0 6px;padding:13px;border:1px solid #cfe0f4;border-radius:12px;background:linear-gradient(145deg,#fff,#edf5ff);color:#24558a}
+.auto-rotate-setting input{width:19px;height:19px;margin-top:2px;accent-color:#24558a;flex:0 0 auto}
+.auto-rotate-setting span{display:grid;gap:4px}
+.auto-rotate-setting b{font-size:14px}
+.auto-rotate-setting small{font-size:12px;line-height:1.45;color:#526b86}
+#invite-code-countdown{font-size:12px;margin:4px 0 14px}
