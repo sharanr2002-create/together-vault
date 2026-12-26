@@ -419,3 +419,23 @@ button,.upload{cursor:pointer;font-family:inherit}
 .note-status{font-size:11px;color:var(--muted)}
 .notes-spell-hint{margin:0}
 @media(max-width:700px){.notes-layout{grid-template-columns:1fr}.notes-sidebar{padding:12px}.notes-editor-wrap{min-height:440px}.notes-editor-empty{min-height:180px}.notes-editor{min-height:420px}.note-content{min-height:300px}.notes-heading{align-items:flex-start}.notes-new-button{min-height:42px;padding:0 12px;font-size:12px}}
+
+
+/* v65: show every workspace note directly as a named tile, like files in a folder */
+.notes-list-screen{margin-top:14px}
+.notes-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0 2px}
+.notes-list-heading b{font-size:14px}
+.notes-list-heading button{min-height:40px;padding:0 14px}
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:13px}
+.note-card{display:flex;align-items:flex-start;gap:12px;min-width:0;min-height:112px;padding:15px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 2px 8px #172b4508;cursor:pointer}
+.note-card:hover{border-color:#a9c6e6;background:#fbfdff}
+.note-card-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:#eaf3ff;color:#24558a;font-size:22px}
+.note-card-details{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.note-card-details b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.note-card-details small{font-size:11px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.note-card-details .note-list-date{font-size:10px}
+.notes-empty{padding:36px 12px;text-align:center;color:var(--muted);font-size:13px}
+.notes-editor-screen{margin-top:14px}
+.notes-editor-wrap{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.notes-editor{min-height:440px}
+@media(max-width:650px){.notes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.note-card{min-height:106px;padding:11px;gap:9px}.note-card-icon{width:34px;height:34px;flex-basis:34px;font-size:19px}.notes-list-heading button{font-size:12px}.notes-editor-wrap{padding:12px}}
