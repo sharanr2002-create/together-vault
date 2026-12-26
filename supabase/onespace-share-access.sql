@@ -187,3 +187,7 @@ grant execute on function public.create_private_vault(text,text) to authenticate
 
 -- Disable the old code-only join path: all new invitations require a Share ID and account.
 revoke all on function public.join_private_vault(text) from public,anon,authenticated;
+
+-- Invite codes are system-generated and rotation cannot be disabled or manually overridden.
+revoke all on function public.reset_vault_access_code(uuid,text) from public,anon,authenticated;
+revoke all on function public.set_vault_auto_rotate(uuid,boolean) from public,anon,authenticated;
