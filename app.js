@@ -94,21 +94,51 @@ async function restoreSavedSession(){
  restoreInFlight=true;
  hide('auth');show('auth-loading');
  const status=$('auth-loading').querySelector('p');
- if(status)status.textContent='Restoring your saved session…';
+ const inviteMatch=window.location.hash.match(/^#join=([^&]+)/);
+ const inviteCode=inviteMatch?decodeURIComponent(inviteMatch[1]):'';
  try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
+  if(inviteCode){
+   if(status)status.textContent='Opening your workspace invitation…';
+   let user=data.session?.user||null;
+   if(!user){
+    const {data:guestData,error:guestError}=await sb.auth.signInAnonymously();
+    if(guestError)throw new Error('Password-free invitation access is not enabled yet. Ask the workspace owner to enable Anonymous Sign-Ins in Supabase Authentication settings. Details: '+guestError.message);
+    user=guestData.user;
+   }
+   if(!user)throw new Error('Could not create a guest session. Please reopen the invitation link.');
+   const {data:existingProfile,error:profileError}=await sb.from('vault_profiles').select('user_id,display_name,username').eq('user_id',user.id).maybeSingle();
+   if(profileError)throw profileError;
+   if(!existingProfile){
+    const guestUsername='guest_'+user.id.replace(/-/g,'').slice(0,10).toLowerCase();
+    const {error:createProfileError}=await sb.from('vault_profiles').insert({user_id:user.id,display_name:'Workspace guest',username:guestUsername});
+    if(createProfileError)throw createProfileError;
+   }
+   if(status)status.textContent='Joining the shared workspace…';
+   const {error:joinError}=await sb.rpc('join_private_vault',{p_access_code:inviteCode});
+   if(joinError){
+    const {data:memberships,error:membershipError}=await sb.from('vault_members').select('vault_id').eq('user_id',user.id);
+    if(membershipError)throw membershipError;
+    if(!memberships?.length)throw joinError;
+    throw new Error('This signed-in account already belongs to a workspace. To accept this invitation separately, open the invite link in a private browser tab or on another device.');
+   }
+   history.replaceState(null,'',window.location.pathname+window.location.search);
+   if(status)status.textContent='Workspace joined. Loading your shared files…';
+   await route(user);
+   return;
+  }
   if(data.session){
    if(status)status.textContent='Session found. Reconnecting to your workspaces…';
    await route(data.session.user);
   }else{
-   // Only show sign-in when Supabase positively confirms there is no saved session.
+   // The ordinary app link keeps the standard username-and-password sign-in.
    authScreen();setAuthMode('login');
   }
  }catch(error){
   hide('auth');show('auth-loading');
-  if(status)status.textContent='Connection is taking longer than expected. Your saved sign-in and files have not been cleared. Tap Refresh to retry.';
-  console.warn('Session restore deferred:',error);
+  if(status)status.textContent='Invitation could not be opened: '+(error.message||'Please check the link and try again.');
+  console.warn('Invite/session restore:',error);
  }finally{
   restoreInFlight=false;
  }
@@ -138,9 +168,10 @@ function getWorkspaceInvite(){
  const code=$('vault-code').textContent;
  if(!code||['Loading…','Not available','Unable to load code'].includes(code))return null;
  const appUrl=new URL('./',window.location.href).href;
+ const inviteUrl=new URL(appUrl);inviteUrl.hash='join='+encodeURIComponent(code);
  const name=vault?.name||'Together Space';
- const message='You are invited to join the shared workspace "'+name+'" on Together Space.\n\nOpen the app: '+appUrl+'\nWorkspace access code: *'+code+'*\n\nOpen the app, choose Join workspace, and enter this code.';
- return {appUrl,name,code,message};
+ const message='You are invited to join the shared workspace "'+name+'" on Together Space.\n\nJOIN AUTOMATICALLY (no username or password):\n'+inviteUrl.href+'\n\nOPEN THE APP NORMALLY (username and password):\n'+appUrl+'\n\nWorkspace access code: *'+code+'*\n\nThe invitation link opens the app and joins this workspace automatically. The regular app link opens the usual sign-in screen.';
+ return {appUrl,inviteUrl:inviteUrl.href,name,code,message};
 }
 function updateInviteButtons(enabled){
  ['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite'].forEach(id=>{const button=$(id);if(button)button.disabled=!enabled});
@@ -166,6 +197,9 @@ $('share-invite-native').onclick=async()=>{
 $('share-invite-whatsapp').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.open('https://wa.me/?text='+encodeURIComponent(invite.message),'_blank','noopener,noreferrer')};
 $('share-invite-email').onclick=()=>{const invite=getWorkspaceInvite();if(!invite)return;window.location.href='mailto:?subject='+encodeURIComponent('Join '+invite.name+' on Together Space')+'&body='+encodeURIComponent(invite.message)};
 $('copy-invite').onclick=async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.message);msg('share-message','Full invite copied. You can paste it into any app.')}catch{msg('share-message','Clipboard access is unavailable here.')}};
+$('copy-workspace-invite-link')?.addEventListener('click',async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.inviteUrl);msg('share-message','Automatic workspace invitation link copied.')}catch{msg('share-message','Clipboard access is unavailable here.')}});
+$('copy-regular-app-link')?.addEventListener('click',async()=>{const invite=getWorkspaceInvite();if(!invite)return;try{await navigator.clipboard.writeText(invite.appUrl);msg('share-message','Regular app link copied. It opens username/password sign-in.')}catch{msg('share-message','Clipboard access is unavailable here.')}});
+
 $('reset-workspace-code').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new workspace access code (at least 8 characters):');if(next===null)return;if(next.length<8){msg('share-message','Use at least 8 characters.');return}if(!confirm('Reset the workspace code? Anyone using the old code will no longer be able to join. Existing members and files will remain unchanged.'))return;const button=$('reset-workspace-code');button.disabled=true;button.textContent='Resetting…';try{const {data,error}=await sb.rpc('reset_vault_access_code',{p_vault_id:vault.id,p_new_access_code:next});if(error)throw error;$('vault-code').textContent=data||next;$('copy-code').disabled=false;updateInviteButtons(true);msg('share-message','Workspace code reset successfully. Share this new code with people you want to invite.')}catch(err){msg('share-message','Could not reset code: '+(err.message||'Unknown error')+'. Ensure the workspace-code SQL update has been run.')}finally{button.disabled=false;button.textContent='↻ Reset workspace code'}};
 let mediaLoadToken=0;
 async function loadMedia(){
