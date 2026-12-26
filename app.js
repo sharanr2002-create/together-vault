@@ -36,6 +36,7 @@ async function route(user){
  msg('account-label',p.display_name+' · @'+p.username);
  $('account-menu-name').textContent=p.display_name;
  $('account-menu-username').textContent='@'+p.username;
+ $('profile-manage-members')?.classList.toggle('hidden',vault?.owner_id!==profile?.user_id);
  $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
  $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'Together Space';
  const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
