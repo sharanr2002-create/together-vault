@@ -1,7 +1,7 @@
-const CACHE='together-space-v62';
-const SHELL=['./','./index.html','./styles.css?v=61','./app.js?v=62','./manifest.webmanifest?v=59','./icon.svg'];
+const CACHE='together-space-v63';
+const SHELL=['./','./index.html','./styles.css?v=60','./app.js?v=63','./manifest.webmanifest?v=59','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v62')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v63')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;
@@ -21,5 +21,3 @@ self.addEventListener('fetch',event=>{
 // v59: folder-only long-press cut/copy and blank-area paste; disable text selection.
 
 // Trigger final deployment for v59 folder gesture fix.
-
-// Trigger final deployment for v62 shared-folder cut/copy/paste.
