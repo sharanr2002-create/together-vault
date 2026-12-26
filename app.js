@@ -214,14 +214,21 @@ function getWorkspaceInvite(){
 function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-workspace-invite-link','copy-share-id-value','copy-access-code-value'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
 function stopInviteCodeRefresh(){if(inviteCodePollTimer)clearInterval(inviteCodePollTimer);if(inviteCountdownTimer)clearInterval(inviteCountdownTimer);inviteCodePollTimer=null;inviteCountdownTimer=null}
 async function loadWorkspaceCode(){
- if(!vault)return;
- stopInviteCodeRefresh();approvalInviteUrl='';$('workspace-invite-link').textContent='Creating secure invitation…';updateInviteButtons(false);
- const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
- if(error){msg('share-message','Update the OneSpace approval-invites SQL migration in Supabase, then reopen Share workspace.');return}
- const row=Array.isArray(data)?data[0]:null;if(!row?.invite_token||!row?.share_id||!row?.access_code){msg('share-message','Could not create the invitation link.');return}
- $('share-display-id').textContent=row.share_id;$('share-display-code').textContent=row.access_code;const url=new URL('./',window.location.href);url.search='';url.searchParams.set('invite',row.invite_token);url.searchParams.set('shared_id',row.share_id);url.searchParams.set('code',row.access_code);url.hash='shared-access';
- approvalInviteUrl=url.href;approvalInviteExpiry=new Date(row.expires_at);$('workspace-invite-link').textContent=approvalInviteUrl;updateInviteButtons(true);
- msg('share-message','Shared ID '+row.share_id+' and code '+row.access_code+' are included. This exact code stays valid for 15 minutes for this link, even after the normal 3-minute rotation. Owner approval is required.');
+ if(!vault){$('share-display-id').textContent='No workspace selected';$('share-display-code').textContent='Unavailable';msg('share-message','Open a workspace you own, then choose Share workspace.');return}
+ stopInviteCodeRefresh();approvalInviteUrl='';$('share-display-id').textContent='Loading…';$('share-display-code').textContent='Generating…';$('workspace-invite-link').textContent='Creating secure invitation…';updateInviteButtons(false);
+ try{
+  const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:null;
+  if(!row?.invite_token||!row?.share_id||!row?.access_code)throw new Error('Supabase returned incomplete invitation details. Check the approval-invites SQL migration.');
+  $('share-display-id').textContent=row.share_id;$('share-display-code').textContent=row.access_code;
+  const url=new URL('./',window.location.href);url.search='';url.searchParams.set('invite',row.invite_token);url.searchParams.set('shared_id',row.share_id);url.searchParams.set('code',row.access_code);url.hash='shared-access';
+  approvalInviteUrl=url.href;approvalInviteExpiry=new Date(row.expires_at);$('workspace-invite-link').textContent=approvalInviteUrl;updateInviteButtons(true);
+  msg('share-message','Shared ID and 8-digit code are ready. The code in this invitation link remains valid for 15 minutes, even after normal code rotation. Owner approval is required.');
+ }catch(err){
+  $('share-display-id').textContent='Unavailable';$('share-display-code').textContent='Unavailable';$('workspace-invite-link').textContent='Invitation link unavailable';updateInviteButtons(false);
+  msg('share-message','Could not load Shared ID/code: '+(err?.message||'Unknown Supabase error')+'. Check that the latest SQL migration has been run successfully in Supabase.');
+ }
 }
 $('share-vault').onclick=async()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');hide('shared-access-panel');show('share-panel');await loadWorkspaceCode()};
 $('copy-code')?.classList.add('hidden');$('copy-share-id')?.classList.add('hidden');
