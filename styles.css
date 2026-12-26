@@ -463,3 +463,11 @@ button,.upload{cursor:pointer;font-family:inherit}
 .invite-secondary-actions button{flex:1 1 130px;min-height:43px}
 .invite-share-actions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){.invite-secondary-actions button{flex:1 1 calc(50% - 8px)}}
+
+
+/* v70: clearly separate automatic workspace invites from normal app sign-in. */
+.invite-link-options{display:grid;gap:10px;margin:14px 0}
+.invite-link-choice{display:grid;gap:8px;padding:12px;border:1px solid #d9e8f8;border-radius:11px;background:#fff}
+.invite-link-choice b{font-size:12px;color:#24558a}
+.invite-link-choice code{display:block;max-width:100%;overflow-wrap:anywhere;padding:9px;border-radius:8px;background:#f1f6fc;color:#294766;font-size:11px;line-height:1.5}
+.invite-link-choice button{justify-self:start;min-height:38px}
