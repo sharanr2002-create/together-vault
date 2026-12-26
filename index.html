@@ -41,11 +41,15 @@
     var app = document.createElement('script');
     app.src = './app.js?v=43';
     app.onload = function () {
-      if (loading && !loading.classList.contains('hidden')) {
-        loading.classList.add('hidden');
-        if (auth) auth.classList.remove('hidden');
-        if (message) message.textContent = 'App startup did not finish. Tap Refresh to retry.';
-      }
+      // Downloading app.js is not the same as restoring the Supabase session.
+      // Give its asynchronous startup time to finish before showing a recovery screen.
+      window.setTimeout(function () {
+        if (loading && !loading.classList.contains('hidden')) {
+          loading.classList.add('hidden');
+          if (auth) auth.classList.remove('hidden');
+          if (message) message.textContent = 'Session recovery is taking longer than usual. You can still sign in; your saved cloud files remain unchanged.';
+        }
+      }, 20000);
     };
     app.onerror = retryMessage;
     document.body.appendChild(app);
