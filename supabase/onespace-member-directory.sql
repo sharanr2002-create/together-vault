@@ -7,7 +7,7 @@ language plpgsql security definer set search_path=public
 as $$
 begin
  if auth.uid() is null then raise exception 'Please sign in first'; end if;
- if not exists(select 1 from public.vault_members where vault_id=p_vault_id and user_id=auth.uid()) then
+ if not exists(select 1 from public.vault_members vm where vm.vault_id=p_vault_id and vm.user_id=auth.uid()) then
   raise exception 'You do not have access to this workspace';
  end if;
  return query
@@ -24,11 +24,11 @@ returns boolean language plpgsql security definer set search_path=public
 as $$
 begin
  if auth.uid() is null then raise exception 'Please sign in first'; end if;
- if not exists(select 1 from public.vaults where id=p_vault_id and owner_id=auth.uid()) then
+ if not exists(select 1 from public.vaults v where v.id=p_vault_id and v.owner_id=auth.uid()) then
   raise exception 'Only the workspace owner can remove access';
  end if;
  if p_user_id=auth.uid() then raise exception 'You cannot remove your own owner access here'; end if;
- delete from public.vault_members where vault_id=p_vault_id and user_id=p_user_id and role<>'owner';
+ delete from public.vault_members vm where vm.vault_id=p_vault_id and vm.user_id=p_user_id and vm.role<>'owner';
  if not found then raise exception 'Member not found or is the workspace owner'; end if;
  return true;
 end;
