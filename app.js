@@ -131,7 +131,7 @@ async function loadMedia(){
  if(token!==mediaLoadToken)return;
  if(error){msg('upload-message','Could not load files: '+error.message);return}
  mediaRows=data||[];
- updateNotificationBadge();
+ if(currentView==='folder')markFolderFilesSeen(activeFolder);else updateNotificationBadge();
  const {data:folders,error:folderError}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');
  if(folderError){msg('upload-message','Folder setup required: run the workspace folders SQL update.');folderRows=[];}else folderRows=folders||[];
  render();
@@ -148,23 +148,40 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{if(vault)loadMedia()});
 
 function notificationStorageKey(){return 'together-space-last-seen-'+(profile?.user_id||'guest')+'-'+(vault?.id||'workspace');}
-function notificationLastSeen(){try{const saved=localStorage.getItem(notificationStorageKey());return saved?Number(saved):Date.now()}catch{return Date.now()}}
-function markWorkspaceFilesSeen(){try{localStorage.setItem(notificationStorageKey(),String(Date.now()))}catch{}updateNotificationBadge()}
+const notificationCategories=['images','videos','audio','documents'];
+function notificationCategoryKey(category){return notificationStorageKey()+'-'+category}
+function notificationLastSeen(category){try{const saved=localStorage.getItem(notificationCategoryKey(category))||localStorage.getItem(notificationStorageKey());return saved?Number(saved):Date.now()}catch{return Date.now()}}
+function unreadFilesForCategory(category){const lastSeen=notificationLastSeen(category);return mediaRows.filter(item=>fileCategory(item)===category&&(()=>{const created=new Date(item.created_at||0).getTime();return Number.isFinite(created)&&created>lastSeen})()).length}
+function markFolderFilesSeen(folder){
+ const now=String(Date.now()),categories=folder==='recent'?notificationCategories:[folder];
+ try{categories.filter(category=>notificationCategories.includes(category)).forEach(category=>localStorage.setItem(notificationCategoryKey(category),now))}catch{}
+ updateNotificationBadge();
+}
 function updateNotificationBadge(){
  const button=$('notification-button'),badge=$('notification-count');if(!button||!badge)return;
- const lastSeen=notificationLastSeen();
- const unread=mediaRows.filter(item=>{const created=new Date(item.created_at||0).getTime();return Number.isFinite(created)&&created>lastSeen}).length;
- badge.textContent=String(unread);badge.classList.toggle('hidden',unread===0);
- button.setAttribute('aria-label',unread?unread+' new files added':'No new files');
+ let total=0;
+ notificationCategories.forEach(category=>{
+  const unread=unreadFilesForCategory(category);total+=unread;
+  const folderBadge=$('notification-'+category);
+  if(folderBadge){folderBadge.textContent=String(unread);folderBadge.classList.toggle('hidden',unread===0)}
+ });
+ badge.textContent=String(total);badge.classList.toggle('hidden',total===0);
+ button.setAttribute('aria-label',total?total+' new files added':'No new files');
 }
-function initialiseWorkspaceNotifications(){try{const key=notificationStorageKey();if(!localStorage.getItem(key))localStorage.setItem(key,String(Date.now()))}catch{}updateNotificationBadge()}
+function initialiseWorkspaceNotifications(){
+ try{
+  const legacy=localStorage.getItem(notificationStorageKey())||String(Date.now());
+  notificationCategories.forEach(category=>{const key=notificationCategoryKey(category);if(!localStorage.getItem(key))localStorage.setItem(key,legacy)});
+ }catch{}
+ updateNotificationBadge();
+}
 function fileCategory(item){const t=(item.media_type||'').toLowerCase(),n=(item.file_name||'').toLowerCase();if(t.startsWith('image/')||/\.(jpg|jpeg|png|gif|webp|heic|heif|avif|bmp|tif|tiff)$/.test(n))return 'images';if(t.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv|avi)$/.test(n))return 'videos';if(t.startsWith('audio/')||/\.(mp3|m4a|wav|aac|ogg|flac|wma)$/.test(n))return 'audio';return 'documents'}
 function openFolder(folder){currentView='folder';activeFolder=folder;hide('home-view');hide('profile-panel');hide('share-panel');show('folder-view');$('folder-title').textContent=({recent:'Recent',images:'Photos',videos:'Videos',audio:'Audio',documents:'Documents'})[folder]||'Files';$('folder-search').value='';render()}
 
 // Use direct onclick properties for iOS Safari and installed PWA tap dispatch.
 function navigateToFolder(folder){
  if(!['recent','images','videos','audio','documents'].includes(folder))return;
- currentView='folder';activeFolder=folder;currentFolderId=null;markWorkspaceFilesSeen();
+ currentView='folder';activeFolder=folder;currentFolderId=null;markFolderFilesSeen(folder);
  $('home-view').classList.add('hidden');
  $('folder-view').classList.remove('hidden');
  $('profile-panel').classList.add('hidden');$('share-panel').classList.add('hidden');
@@ -212,7 +229,7 @@ function fileMenu(item){const wrap=document.createElement('div');wrap.className=
 async function shareMediaItem(item){try{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600);if(error||!data?.signedUrl)throw error||new Error('Link unavailable');if(navigator.share)await navigator.share({title:item.file_name,url:data.signedUrl});else{await navigator.clipboard.writeText(data.signedUrl);msg('folder-message','Secure file link copied.')}}catch(err){if(err.name!=='AbortError')msg('folder-message','Could not share file: '+err.message)}}
 async function saveMediaToDevice(item){try{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(item.storage_path,600);if(error||!data?.signedUrl)throw error||new Error('Could not prepare file');const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Download failed');const blob=await response.blob();const file=new File([blob],item.file_name,{type:item.media_type||blob.type||'application/octet-stream'});if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:item.file_name});msg('folder-message','Choose Save to Files or another destination in the share sheet.')}else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=item.file_name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);msg('folder-message','Download started. Check your device Downloads folder.')}}catch(err){if(err.name!=='AbortError')msg('folder-message','Could not save file: '+(err.message||'Unknown error'))}}
 function recentItems(){const newestUploads=[...mediaRows].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,5);const latestOpened=[...mediaRows].filter(x=>x.last_opened_at).sort((a,b)=>new Date(b.last_opened_at)-new Date(a.last_opened_at))[0];const unique=new Map(newestUploads.map(x=>[x.id,x]));if(latestOpened)unique.set(latestOpened.id,latestOpened);return [...unique.values()].sort((a,b)=>new Date(b.last_opened_at||b.created_at||0)-new Date(a.last_opened_at||a.created_at||0));}
-function render(){const counts={recent:recentItems().length,images:0,videos:0,audio:0,documents:0};mediaRows.forEach(x=>counts[fileCategory(x)]++);Object.entries(counts).forEach(([k,v])=>{const el=$('count-'+k);if(el)el.textContent=v});if(currentView!=='folder')return;const q=$('folder-search').value.toLowerCase(),sort=$('folder-sort').value;const childFolders=folderRows.filter(f=>f.parent_id===currentFolderId&&(f.category===activeFolder||activeFolder==='recent'));
+function render(){const counts={recent:recentItems().length,images:0,videos:0,audio:0,documents:0};mediaRows.forEach(x=>counts[fileCategory(x)]++);Object.entries(counts).forEach(([k,v])=>{const el=$('count-'+k);if(el)el.textContent=v});updateNotificationBadge();if(currentView!=='folder')return;const q=$('folder-search').value.toLowerCase(),sort=$('folder-sort').value;const childFolders=folderRows.filter(f=>f.parent_id===currentFolderId&&(f.category===activeFolder||activeFolder==='recent'));
 const folderHost=$('subfolder-list');folderHost.replaceChildren();childFolders.forEach(f=>{const card=document.createElement('div');card.className='subfolder-card';const open=document.createElement('button');open.type='button';open.className='subfolder-open';const glyph=document.createElement('span');glyph.className='subfolder-glyph';glyph.textContent='📁';const name=document.createElement('span');name.className='subfolder-name';name.textContent=f.name;const hint=document.createElement('small');hint.textContent='Open folder';open.append(glyph,name,hint);open.onclick=()=>{currentFolderId=f.id;render();window.scrollTo(0,0)};card.append(open,folderMenu(f));card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('drop-target');e.dataTransfer.dropEffect='move'});card.addEventListener('dragleave',()=>card.classList.remove('drop-target'));card.addEventListener('drop',async e=>{e.preventDefault();card.classList.remove('drop-target');const id=e.dataTransfer.getData('text/work-together-file');if(id)await moveFileToFolder(id,f.id)});folderHost.append(card)});let rows=(activeFolder==='recent'&&!currentFolderId?recentItems():mediaRows).filter(x=>(currentFolderId?x.folder_id===currentFolderId:(activeFolder==='recent'||(!x.folder_id&&fileCategory(x)===activeFolder)))&&(x.file_name||'').toLowerCase().includes(q));if(activeFolder==='recent'&&!currentFolderId){rows.sort((a,b)=>new Date(b.last_opened_at||b.created_at||0)-new Date(a.last_opened_at||a.created_at||0));}if(sort==='oldest')rows.reverse();if(sort==='name')rows.sort((a,b)=>a.file_name.localeCompare(b.file_name));$('grid').replaceChildren();const empty=$('empty');empty.classList.toggle('hidden',rows.length>0||childFolders.length>0);if(!rows.length&&!childFolders.length){const heading=empty.querySelector('h2'),description=empty.querySelector('p');const labels={recent:'files',images:'photos',videos:'videos',audio:'audio files',documents:'documents'};heading.textContent=q?'No matching files':'No '+(labels[activeFolder]||'files')+' saved yet';description.textContent=q?'Try a different search.':'Files uploaded to this workspace will appear here.';}for(const item of rows){const cat=fileCategory(item),card=document.createElement('article');card.className='memory';let el;if(cat==='images'||cat==='videos'){el=document.createElement(cat==='videos'?'video':'img');el.alt=item.file_name;el.loading='lazy';if(cat==='videos')el.muted=true;sb.storage.from(BUCKET).createSignedUrl(item.storage_path,3600).then(({data})=>{if(data?.signedUrl)el.src=data.signedUrl})}else{el=document.createElement('div');el.className='file-tile';el.textContent=(item.file_name.split('.').pop()||'FILE').slice(0,5).toUpperCase()}const info=document.createElement('div');info.className='memory-info';const title=document.createElement('b');title.textContent=item.file_name;const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleString();info.append(title,date);card.append(el,info,fileMenu(item));card.draggable=true;card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/work-together-file',item.id);e.dataTransfer.effectAllowed='move'});card.onclick=()=>openMedia(item);$('grid').append(card)}}
 async function moveFileToFolder(fileId,targetFolderId){
  try{
