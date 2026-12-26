@@ -16,7 +16,7 @@ returns text language plpgsql volatile set search_path=public as $
 declare candidate text;
 begin
  loop
-  candidate:=public.generate_onespace_invite_code();
+  candidate:=lpad((floor(random()*100000000))::bigint::text,8,'0');
   exit when not exists(
    select 1 from public.vault_access_codes c
    where c.access_code=candidate or (c.previous_code=candidate and c.previous_expires_at>now())
@@ -64,7 +64,7 @@ declare v record; new_code text;
 begin
  for v in select id from public.vaults where not exists(select 1 from public.vault_access_codes c where c.vault_id=public.vaults.id)
  loop
-  new_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
+  new_code:=public.generate_onespace_invite_code();
   update public.vaults set access_code_hash=crypt(new_code,gen_salt('bf')) where id=v.id;
   insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(v.id,new_code,true,now());
  end loop;
@@ -156,7 +156,7 @@ begin
  if auth.uid() is null then raise exception 'Please sign in first'; end if;
  if length(trim(p_name)) not between 1 and 60 then raise exception 'Workspace name must be 1–60 characters'; end if;
  if exists(select 1 from public.vault_members where user_id=auth.uid()) then raise exception 'This account already belongs to a workspace'; end if;
- initial_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
+ initial_code:=public.generate_onespace_invite_code();
  insert into public.vaults(name,owner_id,access_code_hash) values(trim(p_name),auth.uid(),crypt(initial_code,gen_salt('bf'))) returning id into new_id;
  insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(new_id,initial_code,true,now());
  insert into public.vault_members(vault_id,user_id,role) values(new_id,auth.uid(),'owner');
