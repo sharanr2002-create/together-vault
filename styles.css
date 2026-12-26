@@ -505,3 +505,19 @@ button,.upload{cursor:pointer;font-family:inherit}
 
 /* v76: return to an existing signed-in workspace from the login screen. */
 .auth-back-workspace{display:block;margin:0 0 14px auto;}
+
+/* v77: folder-level multi-select, bulk actions and undo. */
+.folder-more-actions{min-width:40px;min-height:40px;font-size:22px;line-height:1}
+.folder-actions-menu{display:flex;flex-direction:column;gap:3px;padding:7px;background:#fff;border:1px solid #d4e2f2;border-radius:10px;box-shadow:0 8px 28px #173b632b}
+.folder-actions-menu button{width:100%;min-height:43px;padding:9px 12px;border:0;border-radius:7px;background:#eef6ff;color:#24558a;text-align:left;font:600 13px 'DM Sans',Arial,sans-serif}
+.folder-actions-menu button:disabled{opacity:.42}
+.bulk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0 14px;padding:10px;border:1px solid #cfe0f4;border-radius:11px;background:#f1f7ff}
+.bulk-actions span{font-size:12px;font-weight:750;color:#24558a;margin-right:auto}
+.bulk-actions button{min-height:37px;padding:0 12px;border:1px solid #cfe0f4;border-radius:8px;background:#eaf3ff;color:#24558a;font-size:12px;font-weight:700}
+.bulk-actions button:disabled{opacity:.42}
+.bulk-actions .bulk-danger{background:#fff1f1;border-color:#f0caca;color:#a12d38}
+.memory{position:relative}
+.memory.is-selected{outline:3px solid #4e8fd2;outline-offset:1px;border-radius:12px}
+.file-select-check{position:absolute;z-index:5;top:9px;left:9px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#fff;color:#24558a;box-shadow:0 2px 8px #173b6340;font-size:16px;font-weight:800}
+.memory.is-selected .file-select-check{background:#24558a;color:#fff;border-color:#fff}
+@media(max-width:520px){.folder-title-row .folder-actions{gap:6px}.bulk-actions{gap:6px;padding:8px}.bulk-actions button{padding:0 9px;font-size:11px}}
