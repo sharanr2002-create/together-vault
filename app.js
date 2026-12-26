@@ -13,8 +13,8 @@ function msg(id,s){$(id).textContent=s}function show(id){$(id).classList.remove(
 function authScreen(){hide('auth-loading');show('auth');hide('setup');hide('gallery')}
 async function route(user){
  const {data:p,error:pe}=await sb.from('vault_profiles').select('user_id,display_name,username').eq('user_id',user.id).maybeSingle();
- if(pe){authScreen();msg('auth-message',pe.message);return}
- profile=p;if(!p){authScreen();msg('auth-message','This signed-in account has no Together Space profile. Your account was not deleted; contact the workspace owner to repair its profile.');return}
+ if(pe){hide('auth');show('auth-loading');const p=$('auth-loading').querySelector('p');if(p)p.textContent='Could not reconnect to your saved account: '+pe.message+'. Tap Refresh to retry. Your session and files have not been cleared.';return}
+ profile=p;if(!p){hide('auth');show('auth-loading');const status=$('auth-loading').querySelector('p');if(status)status.textContent='Your saved sign-in is active, but its workspace profile could not be found. Your data has not been changed.';return}
  const {data,error}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});
  if(error){show('setup');hide('auth');hide('gallery');msg('setup-message',error.message);return}
  workspaceRows=[...new Map((data||[]).map(x=>x.vaults).filter(Boolean).map(w=>[w.id,w])).values()];
@@ -88,32 +88,37 @@ $('auth-submit').type='submit';$('auth-toggle').type='button';
 document.querySelectorAll('[data-toggle-password]').forEach(button=>button.onclick=()=>{const field=$(button.dataset.togglePassword);const visible=field.type==='password';field.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',visible?'Hide password':'Show password')});
 const loginEmail=username=>username.toLowerCase()+'@worktogether.invalid';
 $('auth-form').onsubmit=async e=>{e.preventDefault();if($('auth-submit').disabled)return;const name=$('display-name').value.trim(),username=$('username').value.trim().toLowerCase(),password=$('password').value;if(username.length<3||password.length<8){msg('auth-message','Enter a valid username and a password of at least 8 characters.');return}$('auth-submit').disabled=true;try{msg('auth-message',authMode==='signup'?'Creating account…':'Signing in…');let data,error;if(authMode==='signup'){({data,error}=await sb.auth.signUp({email:loginEmail(username),password,options:{data:{username,display_name:name}}}));if(error)throw error;if(!data.session){throw new Error('Account created, but Supabase email confirmation is enabled. Turn off email confirmations in Supabase Authentication settings, then try again.')}const {error:pe}=await sb.from('vault_profiles').insert({user_id:data.user.id,display_name:name,username});if(pe)throw pe}else{({data,error}=await sb.auth.signInWithPassword({email:loginEmail(username),password}));if(error)throw error;const {data:p,error:pe}=await sb.from('vault_profiles').select('display_name,username').eq('user_id',data.user.id).maybeSingle();if(pe)throw pe;if(!p)throw new Error('This account profile is missing. Contact the workspace owner.')}await route(data.user)}catch(err){msg('auth-message',err.message.includes('duplicate key')?'That username is already registered. Choose Sign in instead.':err.message)}finally{$('auth-submit').disabled=false}};
-let sessionRestoreFinished=false;
+let restoreInFlight=false;
 async function restoreSavedSession(){
- const attempt=(async()=>{
+ if(restoreInFlight)return;
+ restoreInFlight=true;
+ hide('auth');show('auth-loading');
+ const status=$('auth-loading').querySelector('p');
+ if(status)status.textContent='Restoring your saved session…';
+ try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  if(data.session)await route(data.session.user);
-  else{authScreen();setAuthMode('login')}
- })();
- const timeout=new Promise(resolve=>setTimeout(()=>{
-  if(!sessionRestoreFinished){
+  if(data.session){
+   if(status)status.textContent='Session found. Reconnecting to your workspaces…';
+   await route(data.session.user);
+  }else{
+   // Only show sign-in when Supabase positively confirms there is no saved session.
    authScreen();setAuthMode('login');
-   msg('auth-message','Session check is taking too long. You can sign in below; your saved files remain safe.');
   }
-  resolve();
- },6000));
- try{await Promise.race([attempt,timeout])}
- catch(error){authScreen();setAuthMode('login');msg('auth-message','Could not restore sign-in: '+(error?.message||'Please sign in again.'))}
- finally{sessionRestoreFinished=true}
- attempt.catch(error=>{if(!profile){authScreen();setAuthMode('login');msg('auth-message','Session recovery failed: '+(error?.message||'Please sign in again.'))}});
+ }catch(error){
+  hide('auth');show('auth-loading');
+  if(status)status.textContent='Connection is taking longer than expected. Your saved sign-in and files have not been cleared. Tap Refresh to retry.';
+  console.warn('Session restore deferred:',error);
+ }finally{
+  restoreInFlight=false;
+ }
 }
 restoreSavedSession();
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){profile=null;vault=null;workspaceRows=[];authScreen();setAuthMode('login')}});
 $('create-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','Creating vault…');const {data,error}=await sb.rpc('create_private_vault',{p_name:$('vault-name').value.trim(),p_access_code:$('create-code').value});if(error)throw error;vault={id:data,name:$('vault-name').value.trim()};$('vault-code').textContent=$('create-code').value;hide('setup');show('gallery');msg('account-label',profile.display_name+' · @'+profile.username);await route((await sb.auth.getUser()).data.user)}catch(err){msg('setup-message',err.message)}};
 $('join-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','Checking code…');const {error}=await sb.rpc('join_private_vault',{p_access_code:$('join-code').value});if(error)throw error;await route((await sb.auth.getUser()).data.user)}catch(err){msg('setup-message',err.message)}};
 $('setup-signout').onclick=()=>sb.auth.signOut();$('signout').onclick=()=>sb.auth.signOut();
-$('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}await loadMedia();msg('refresh-message','Workspace updated.')}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
+$('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
 $('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('workspace-title').textContent=vault.name||'Together Space';await loadMedia()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
@@ -306,7 +311,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=44',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=45',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
