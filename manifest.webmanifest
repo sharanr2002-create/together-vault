@@ -1,8 +1,8 @@
 {
   "name": "Together Space",
   "short_name": "Together Space",
-  "description": "A private shared space for your photos, videos, audio and documents.",
-  "start_url": "./",
+  "description": "Together Space — your private shared workspace for photos, videos, audio and documents.",
+  "start_url": "./?app=Together%20Space",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -14,5 +14,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./"
 }
