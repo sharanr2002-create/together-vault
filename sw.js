@@ -33,3 +33,5 @@ self.addEventListener('fetch',event=>{
 // v71: owner-controlled automatic 8-digit invite code rotation every 3 minutes.
 
 // Re-trigger final v71 deploy after countdown correction.
+
+// Final v71 deployment trigger.
