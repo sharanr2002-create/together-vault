@@ -216,10 +216,9 @@ function closeFileContextMenu(){document.querySelector('.file-context-menu')?.re
 function showFileContextMenu(x,y,item){
  closeFileContextMenu();
  const menu=document.createElement('div');menu.className='file-context-menu';
- const add=(label,action)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeFileContextMenu();if(action==='cut'||action==='copy')setFileClipboard(item,action);else if(action==='paste')pasteFile()};menu.append(button)};
+ const add=(label,action)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{closeFileContextMenu();if(action==='cut'||action==='copy')setFileClipboard(item,action);else if(action==='paste')pasteFile();else if(action==='device-paste')pasteExternalClipboardFiles()};menu.append(button)};
  if(item){add('✂ Cut','cut');add('▣ Copy','copy')}
- else if(fileClipboard){add(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste','paste')}
- else return;
+ else {if(fileClipboard)add(fileClipboard.mode==='cut'?'✂ Paste cut file':'▣ Paste from Together Space','paste');add('▣ Paste from Files / Photos','device-paste')}
  menu.style.left=Math.max(8,Math.min(x,window.innerWidth-190))+'px';
  menu.style.top=Math.max(8,Math.min(y,window.innerHeight-120))+'px';
  document.body.append(menu);
@@ -236,7 +235,7 @@ const folderSurface=$('folder-view');
 folderSurface?.addEventListener('contextmenu',e=>{
  const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
  if(card&&item){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,item);return}
- if(isBlankFolderArea(e.target)){e.preventDefault();if(fileClipboard)showFileContextMenu(e.clientX,e.clientY,null)}
+ if(isBlankFolderArea(e.target)){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,null)}
 });
 folderSurface?.addEventListener('dblclick',e=>{
  if(isBlankFolderArea(e.target)&&fileClipboard){e.preventDefault();pasteFile()}
@@ -246,7 +245,7 @@ folderSurface?.addEventListener('touchstart',e=>{
  if(e.touches.length!==1)return;
  const touch=e.touches[0],card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
  const blank=!card&&isBlankFolderArea(e.target);
- if(!item&&!(blank&&fileClipboard))return;
+ if(!item&&!blank)return;
  clearTimeout(touchHoldTimer);touchStartPoint={x:touch.clientX,y:touch.clientY};touchMenuShown=false;
  const x=touch.clientX,y=touch.clientY;
  touchHoldTimer=setTimeout(()=>{
@@ -271,6 +270,39 @@ document.addEventListener('keydown',e=>{
   if(currentView==='folder'){e.preventDefault();pasteFile()}
  }
 });
+
+async function pasteExternalClipboardFiles(){
+ try{
+  if(!navigator.clipboard?.read)throw new Error('Your browser does not allow reading copied files here. Use the device Share or Upload option instead.');
+  const clipboardItems=await navigator.clipboard.read(),files=[];
+  for(const item of clipboardItems){
+   for(const type of item.types||[]){
+    if(!type.startsWith('image/')&&!type.startsWith('video/')&&!type.startsWith('audio/')&&!type.includes('pdf')&&!type.startsWith('application/'))continue;
+    try{
+     const blob=await item.getType(type);
+     if(!blob||!blob.size)continue;
+     const ext=type==='image/jpeg'?'jpg':type==='image/heic'?'heic':type==='image/png'?'png':type==='image/webp'?'webp':type==='application/pdf'?'pdf':type==='video/quicktime'?'mov':type==='video/mp4'?'mp4':type==='audio/mpeg'?'mp3':'bin';
+     files.push(new File([blob],'Pasted-'+(files.length+1)+'.'+ext,{type:blob.type||type,lastModified:Date.now()}));
+    }catch(err){console.warn('Clipboard item unavailable:',type,err)}
+   }
+  }
+  if(!files.length)throw new Error('No copied photo, video, audio or document was provided by the device clipboard. Some iPhone apps copy only a link, not the original file.');
+  await uploadFiles(files);
+ }catch(err){msg('folder-message','Paste unavailable: '+(err?.message||'Clipboard access was denied.'));msg('upload-message','Paste unavailable: '+(err?.message||'Clipboard access was denied.'))}
+}
+document.addEventListener('paste',e=>{
+ if(currentView!=='folder'||!vault)return;
+ if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||e.target?.isContentEditable)return;
+ const files=[];
+ for(const file of Array.from(e.clipboardData?.files||[]))files.push(file);
+ for(const item of Array.from(e.clipboardData?.items||[])){
+  if(item.kind==='file'){
+   const file=item.getAsFile();if(file&&!files.some(x=>x===file))files.push(file);
+  }
+ }
+ if(files.length){e.preventDefault();uploadFiles(files)}
+});
+
 $('folder-search').oninput=render;$('folder-sort').onchange=render;
 function clearSearch(inputId,resultsId){$(inputId).value='';if(resultsId)$(resultsId).classList.add('hidden');render();$(inputId).focus()}
 $('clear-main-search').onclick=()=>clearSearch('main-search','main-search-results');$('clear-folder-search').onclick=()=>clearSearch('folder-search');
@@ -409,7 +441,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=60',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=61',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
