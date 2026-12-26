@@ -709,3 +709,36 @@ body[data-theme="graphite"] img,
 body[data-theme="graphite"] video,
 body[data-theme="graphite"] canvas,
 body[data-theme="graphite"] iframe{filter:none!important}
+
+
+/* v86: apply the selected Black accent theme to the workspace/profile selection sheet too. */
+body[data-theme="graphite"] .picker-heading .eyebrow,
+body[data-theme="graphite"] .workspace-choice-icon,
+body[data-theme="graphite"] .workspace-choice-arrow,
+body[data-theme="graphite"] .workspace-tile-mark,
+body[data-theme="graphite"] .workspace-tile-edit,
+body[data-theme="graphite"] .picker-login,
+body[data-theme="graphite"] .picker-create{
+ color:#353535!important;
+}
+body[data-theme="graphite"] .workspace-choice-icon,
+body[data-theme="graphite"] .workspace-tile-art{
+ background:linear-gradient(145deg,#f0f0f0 0%,#e5e5e5 48%,#d6d6d6 100%)!important;
+}
+body[data-theme="graphite"] .workspace-tile-mark{
+ text-shadow:0 5px 14px #35353522!important;
+}
+body[data-theme="graphite"] .workspace-tile-edit,
+body[data-theme="graphite"] .picker-login{
+ background:#eeeeee!important;border-color:#d2d2d2!important;
+}
+body[data-theme="graphite"] .picker-create{
+ background:#fff!important;border-color:#d2d2d2!important;
+}
+body[data-theme="graphite"] .workspace-choice{
+ background:#fff!important;border-color:#e2e2e2!important;
+}
+body[data-theme="graphite"] .workspace-choice-open,
+body[data-theme="graphite"] .workspace-tile-open{
+ background:transparent!important;
+}
