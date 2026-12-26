@@ -501,3 +501,7 @@ button,.upload{cursor:pointer;font-family:inherit}
 .picker-login{flex:0 0 auto;min-height:34px;padding:0 13px;border:1px solid #cfe0f4;border-radius:8px;background:#eaf3ff;color:#24558a;font-size:12px;font-weight:700;cursor:pointer}
 .picker-login:hover{background:#dcecff;border-color:#bdd5f0}
 @media(max-width:520px){.picker-heading{align-items:flex-start}.picker-login{margin-top:2px}}
+
+
+/* v76: return to an existing signed-in workspace from the login screen. */
+.auth-back-workspace{display:block;margin:0 0 14px auto;}
