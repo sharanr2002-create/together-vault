@@ -1,7 +1,7 @@
 {
-  "name": "One Space",
-  "short_name": "One Space",
-  "description": "One Space — your shared place for photos, videos, audio, documents and notes.",
+  "name": "OneSpace",
+  "short_name": "OneSpace",
+  "description": "OneSpace — your shared place for photos, videos, audio, documents and notes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
