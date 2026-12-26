@@ -479,7 +479,7 @@ $('note-list-back').onclick=async()=>{await saveActiveNote();activeNote=null;sho
 $('note-title').addEventListener('input',scheduleNoteSave);
 $('note-content').addEventListener('input',scheduleNoteSave);
 $('note-title').addEventListener('blur',()=>saveActiveNote());
-$('save-note').onclick=async()=>{const ok=await saveActiveNote();if(ok)msg('notes-message','Note saved.')};
+$('save-note').onclick=async()=>{clearTimeout(notesSaveTimer);const ok=await saveActiveNote();if(ok){activeNote=null;showNoteEditor();msg('notes-message','Note saved and minimized to your notes.')}};
 
 $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').onchange=e=>uploadFiles(e.target.files);
 
