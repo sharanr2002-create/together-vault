@@ -28,6 +28,7 @@ async function route(user){
  const {data:p,error:pe}=await sb.from('vault_profiles').select('user_id,display_name,username,share_id').eq('user_id',user.id).maybeSingle();
  if(pe){hide('auth');show('auth-loading');const p=$('auth-loading').querySelector('p');if(p)p.textContent='Could not reconnect to your saved account: '+pe.message+'. Tap Refresh to retry. Your session and files have not been cleared.';return}
  profile=p;if(!p){hide('auth');show('auth-loading');const status=$('auth-loading').querySelector('p');if(status)status.textContent='Your saved sign-in is active, but its workspace profile could not be found. Your data has not been changed.';return}
+ if(new URLSearchParams(window.location.search).get('invite')){hide('auth-loading');hide('auth');hide('setup');show('gallery');hide('workspace-picker');hide('home-view');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('shared-access-panel');$('shared-access-share-id').value='';$('shared-access-code').value='';$('shared-access-form').querySelectorAll('label').forEach(x=>x.classList.add('hidden'));$('shared-access-submit').textContent='Request access';msg('shared-access-message','Invitation found. Send an access request to the workspace owner. The link is valid for 15 minutes.');return}
  if(window.location.hash==='#shared-access'){hide('auth-loading');hide('auth');hide('setup');$('setup-shared-access')?.classList.add('hidden');show('gallery');hide('workspace-picker');hide('home-view');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('shared-access-panel');$('shared-access-share-id').value='';$('shared-access-code').value='';$('shared-access-share-id').value=new URLSearchParams(window.location.search).get('shared_id')||'';msg('shared-access-message','Enter the Shared ID and current 8-digit invitation code.');return}
  const {data,error}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});
  if(error){show('setup');hide('auth');hide('gallery');msg('setup-message',error.message);return}
@@ -45,7 +46,7 @@ async function route(user){
   else msg('setup-message','');
   return;
  }
- vault=workspaceRows.find(x=>x.id===vault?.id)||workspaceRows[0];
+ vault=workspaceRows.find(x=>x.id===vault?.id)||workspaceRows[0];startOwnerAccessRequestPolling();
  hide('auth-loading');hide('auth');hide('setup');show('gallery');
  msg('account-label',p.display_name+' · @'+p.username);
  $('account-menu-name').textContent=p.display_name;
@@ -98,7 +99,7 @@ async function renderWorkspacePicker(){
 }
 async function enterWorkspace(id){
  const selected=workspaceRows.find(w=>w.id===id);if(!selected)return;
- vault=selected;currentFolderId=null;currentView='home';knownMediaWorkspaceId=null;knownMediaIds=null;initialiseWorkspaceNotifications();
+ vault=selected;currentFolderId=null;currentView='home';knownMediaWorkspaceId=null;knownMediaIds=null;initialiseWorkspaceNotifications();startOwnerAccessRequestPolling();
  $('workspace-title').textContent=vault.name||'OneSpace';
  $('workspace-select').value=vault.id;
  hide('workspace-picker');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('home-view');
@@ -161,12 +162,12 @@ async function restoreSavedSession(){
  }
 }
 restoreSavedSession();
-sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){profile=null;vault=null;workspaceRows=[];authScreen();setAuthMode('login')}});
+sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){profile=null;vault=null;workspaceRows=[];if(approvalRequestPoll)clearInterval(approvalRequestPoll);authScreen();setAuthMode('login')}});
 $('create-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','Creating vault…');const {data,error}=await sb.rpc('create_private_vault',{p_name:$('vault-name').value.trim(),p_access_code:'generated-on-server'});if(error)throw error;vault={id:data,name:$('vault-name').value.trim()};hide('setup');show('gallery');msg('account-label',profile.display_name+' · @'+profile.username);await route((await sb.auth.getUser()).data.user)}catch(err){msg('setup-message',err.message)}};
 $('join-form').onsubmit=async e=>{e.preventDefault();try{const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;const user=userData.user;if(!user)throw new Error('Your session expired. Reopen the invitation link.');if(user.is_anonymous){const displayName=$('join-name').value.trim();if(!displayName)throw new Error('Enter your name first.');const slug=displayName.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,11)||'guest';const suffix=Array.from(crypto.getRandomValues(new Uint8Array(2))).map(v=>v.toString(16).padStart(2,'0')).join('');const username=slug+'_invite_'+suffix;const {error:profileError}=await sb.from('vault_profiles').update({display_name:displayName,username}).eq('user_id',user.id);if(profileError)throw profileError;profile={...profile,display_name:displayName,username};}msg('setup-message','Checking workspace access code…');const {error}=await sb.rpc('join_private_vault',{p_access_code:$('join-code').value.trim()});if(error)throw error;await route(user)}catch(err){msg('setup-message',err.message)}};
 async function confirmSignOut(){if(!confirm('Are you sure you want to sign out of OneSpace?'))return;const {error}=await sb.auth.signOut();if(error)alert('Could not sign out: '+error.message)}
 $('setup-signout').onclick=confirmSignOut;$('signout').onclick=confirmSignOut;
-$('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
+$('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();await loadOwnerAccessRequests(false);msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
 $('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('share-vault')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);$('profile-share-workspace')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);$('profile-manage-members')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);knownMediaWorkspaceId=null;knownMediaIds=null;$('workspace-title').textContent=vault.name||'OneSpace';await loadMedia();await loadNotes()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
@@ -204,39 +205,75 @@ $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value
 $('profile-form').onsubmit=async e=>{e.preventDefault();const display_name=$('profile-name').value.trim(),username=$('profile-username').value.trim().toLowerCase(),password=$('profile-password').value;if(display_name.length<1||!/^[a-z0-9_]{3,24}$/.test(username)){msg('profile-message','Use a username with 3–24 letters, numbers or underscores.');return}try{msg('profile-message','Saving profile…');const {data:userData}=await sb.auth.getUser();const user=userData.user;const {data:existing,error:checkError}=await sb.from('vault_profiles').select('user_id').eq('username',username).neq('user_id',user.id).maybeSingle();if(checkError)throw checkError;if(existing)throw new Error('That username is already taken.');if(password&&password.length<8)throw new Error('New password must contain at least 8 characters.');if(username!==profile.username){const {error:authError}=await sb.auth.updateUser({email:loginEmail(username)});if(authError)throw authError}if(password){const {error:pwError}=await sb.auth.updateUser({password});if(pwError)throw pwError}const {error:updateError}=await sb.from('vault_profiles').update({display_name,username}).eq('user_id',user.id);if(updateError)throw updateError;profile={...profile,display_name,username};msg('account-label',display_name+' · @'+username);msg('profile-message','Profile updated successfully.');$('profile-password').value=''}catch(err){msg('profile-message',err.message)}};
 $('upgrade-submit').onclick=async()=>{const password=$('upgrade-password').value;if(password.length<8){msg('upgrade-message','Use at least 8 characters.');return}const username=profile.username;const {data,error}=await sb.auth.updateUser({email:loginEmail(username),password});if(error){msg('upgrade-message',error.message);return}msg('upgrade-message','Password saved. Your existing files and workspace membership are preserved.');$('upgrade-account')?.classList.add('hidden')};
 
+let approvalInviteUrl='',approvalInviteExpiry=null,approvalRequestPoll=null,seenAccessRequestIds=new Set(),accessRequestCount=0;
 function getWorkspaceInvite(){
- const code=$('vault-code')?.textContent||'';if(!/^\d{8}$/.test(code)||!profile?.share_id)return null;
- const appUrl=new URL('./',window.location.href).href,inviteUrl=new URL(appUrl);inviteUrl.searchParams.set('shared_id',profile.share_id);inviteUrl.hash='shared-access';
- const name=vault?.name||'OneSpace',shareId=profile.share_id;
- const message='You are invited to join "'+name+'" on OneSpace.\n\nOpen: '+inviteUrl.href+'\n\nShared ID: '+shareId+'\n8-digit code: *'+code+'*\n\nSign in or create your own account, open the link and enter these details on Shared Access. Codes refresh every 3 minutes and remain valid for 4 minutes after generation.';
- return {appUrl,inviteUrl:inviteUrl.href,name,code,shareId,message};
+ if(!approvalInviteUrl)return null;
+ const name=vault?.name||'OneSpace';
+ const message='You are invited to request access to "'+name+'" on OneSpace.\n\nOpen this secure invitation link: '+approvalInviteUrl+'\n\nThe link expires in 15 minutes. Sign in or create your OneSpace account, then tap Request access. The workspace owner must approve your request before you can enter.';
+ return {appUrl:approvalInviteUrl,inviteUrl:approvalInviteUrl,name,message};
 }
-function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-share-id'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
-let inviteCodePollTimer=null,inviteCountdownTimer=null,inviteCodeUpdatedAt=0;
+function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-workspace-invite-link'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
 function stopInviteCodeRefresh(){if(inviteCodePollTimer)clearInterval(inviteCodePollTimer);if(inviteCountdownTimer)clearInterval(inviteCountdownTimer);inviteCodePollTimer=null;inviteCountdownTimer=null}
-function renderInviteCountdown(){const n=Math.max(0,240-Math.floor((Date.now()-inviteCodeUpdatedAt)/1000)),el=$('invite-code-countdown');if(el)el.textContent='This code expires in '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+' · New code every 3 minutes.'}
-async function refreshWorkspaceInvite(showMessage=false){
- if(!vault)return;const {data,error}=await sb.rpc('get_onespace_share_invite',{p_vault_id:vault.id});
- if(error){msg('share-message','Run supabase/onespace-share-access.sql in Supabase SQL Editor, then reopen this page.');return}
- const row=Array.isArray(data)?data[0]:null;if(!row?.access_code)return;
- const changed=row.access_code!==$('vault-code').textContent;$('vault-code').textContent=row.access_code;inviteCodeUpdatedAt=new Date(row.code_updated_at).getTime();$('share-id-value').textContent=profile?.share_id||'Not available';
- const invite=getWorkspaceInvite();if(invite)$('workspace-invite-link').textContent=invite.inviteUrl;
- updateInviteButtons(true);renderInviteCountdown();if(changed&&showMessage)msg('share-message','Your 8-digit invitation code has refreshed.');
+async function loadWorkspaceCode(){
+ if(!vault)return;
+ stopInviteCodeRefresh();approvalInviteUrl='';$('workspace-invite-link').textContent='Creating secure invitation…';updateInviteButtons(false);
+ const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
+ if(error){msg('share-message','Run supabase/onespace-approval-invites.sql in Supabase SQL Editor, then reopen Share workspace.');return}
+ const row=Array.isArray(data)?data[0]:null;if(!row?.invite_token){msg('share-message','Could not create the invitation link.');return}
+ const url=new URL('./',window.location.href);url.searchParams.set('invite',row.invite_token);url.hash='shared-access';
+ approvalInviteUrl=url.href;approvalInviteExpiry=new Date(row.expires_at);
+ $('workspace-invite-link').textContent=approvalInviteUrl;
+ updateInviteButtons(true);
+ msg('share-message','Secure invitation created. It expires in 15 minutes. Anyone using it must be approved by you.');
 }
-async function loadWorkspaceCode(){if(!vault)return;$('vault-code').textContent='Loading…';$('copy-code').disabled=true;updateInviteButtons(false);await refreshWorkspaceInvite();stopInviteCodeRefresh();inviteCodePollTimer=setInterval(()=>refreshWorkspaceInvite(true),15000);inviteCountdownTimer=setInterval(renderInviteCountdown,1000)}
 $('share-vault').onclick=async()=>{$('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');hide('shared-access-panel');show('share-panel');await loadWorkspaceCode()};
-$('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode()});
-$('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
-$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText($('vault-code').textContent);msg('share-message','8-digit code copied.')}catch{msg('share-message','Clipboard unavailable.')}};
-$('copy-share-id')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(profile.share_id);msg('share-message','Shared ID copied.')}catch{msg('share-message','Clipboard unavailable.')}});
-$('copy-invite').onclick=async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.message);msg('share-message','Full invitation copied.')}catch{msg('share-message','Clipboard unavailable.')}};
-$('copy-workspace-invite-link')?.addEventListener('click',async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.inviteUrl);msg('share-message','Shared Access link copied.')}catch{msg('share-message','Clipboard unavailable.')}});
+$('copy-code')?.classList.add('hidden');$('copy-share-id')?.classList.add('hidden');
+$('copy-invite').onclick=async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.message);msg('share-message','Invitation copied.')}catch{msg('share-message','Clipboard unavailable.')}};
+$('copy-workspace-invite-link')?.addEventListener('click',async()=>{const v=getWorkspaceInvite();if(v)try{await navigator.clipboard.writeText(v.inviteUrl);msg('share-message','15-minute invitation link copied.')}catch{msg('share-message','Clipboard unavailable.')}});
 $('share-invite-native').onclick=async()=>{const v=getWorkspaceInvite();if(!v)return;if(navigator.share){try{await navigator.share({title:'Join '+v.name+' on OneSpace',text:v.message,url:v.inviteUrl})}catch(e){if(e.name!=='AbortError')msg('share-message','Sharing unavailable.')}}else{try{await navigator.clipboard.writeText(v.message);msg('share-message','Invitation copied.')}catch{msg('share-message','Sharing unavailable.')}}};
 $('share-invite-whatsapp').onclick=()=>{const v=getWorkspaceInvite();if(v)window.open('https://wa.me/?text='+encodeURIComponent(v.message),'_blank','noopener,noreferrer')};
 $('share-invite-email').onclick=()=>{const v=getWorkspaceInvite();if(v)window.location.href='mailto:?subject='+encodeURIComponent('OneSpace invitation: '+v.name)+'&body='+encodeURIComponent(v.message)};
 $('picker-shared-access')?.addEventListener('click',()=>{hide('workspace-picker');hide('home-view');hide('folder-view');hide('notes-view');show('shared-access-panel');$('shared-access-share-id').value='';$('shared-access-code').value='';$('shared-access-share-id').value=new URLSearchParams(window.location.search).get('shared_id')||'';msg('shared-access-message','Enter the permanent Shared ID and current 8-digit code.')});
 $('shared-access-back')?.addEventListener('click',()=>{hide('shared-access-panel');if(workspaceRows.length){show('workspace-picker');renderWorkspacePicker()}else{hide('gallery');show('setup')}});
-$('shared-access-form')?.addEventListener('submit',async e=>{e.preventDefault();const rawId=$('shared-access-share-id').value.trim(),code=$('shared-access-code').value.trim();const idMatch=rawId.match(/OS\s*-?\s*(\d{8})/i);const digits=idMatch?idMatch[1]:(/^\d{8}$/.test(rawId)?rawId:null);const shareId=digits?'OS-'+digits:null;if(!shareId){msg('shared-access-message','Enter the Shared ID shown by the workspace owner (for example OS-12345678), or paste the invitation link.');return}if(!/^\d{8}$/.test(code)){msg('shared-access-message','Enter the 8-digit invitation code.');return}const b=$('shared-access-submit');b.disabled=true;msg('shared-access-message','Checking invitation…');try{const {data,error}=await sb.auth.getUser();if(error)throw error;if(!data.user||data.user.is_anonymous)throw new Error('Sign in with your own OneSpace account first.');const {error:joinError}=await sb.rpc('join_workspace_by_share_invite',{p_share_id:shareId,p_code:code});if(joinError)throw joinError;history.replaceState(null,'',window.location.pathname+window.location.search);await route(data.user)}catch(err){msg('shared-access-message',err.message||'Could not join workspace.')}finally{b.disabled=false}});
+$('shared-access-form')?.addEventListener('submit',async e=>{e.preventDefault();const token=new URLSearchParams(window.location.search).get('invite');if(!token){msg('shared-access-message','This invitation link is missing or invalid. Ask the owner to create a new one.');return}const b=$('shared-access-submit');b.disabled=true;msg('shared-access-message','Sending your access request…');try{const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;if(!userData.user||userData.user.is_anonymous)throw new Error('Sign in with your own OneSpace account first.');const {data,error}=await sb.rpc('request_onespace_workspace_access',{p_token:token});if(error)throw error;const row=Array.isArray(data)?data[0]:null;msg('shared-access-message','Your request to join '+(row?.workspace_name||'the workspace')+' has been sent to '+(row?.owner_name||'the owner')+'. You will get access after approval.');b.textContent='Request sent';history.replaceState(null,'',window.location.pathname+window.location.search+'#shared-access')}catch(err){msg('shared-access-message',err.message||'Could not send your access request.')}finally{b.disabled=false}});
+
+async function loadOwnerAccessRequests(showPopup=false){
+ if(!vault||vault.owner_id!==profile?.user_id)return;
+ const {data,error}=await sb.rpc('list_onespace_access_requests',{p_vault_id:vault.id});
+ if(error){console.warn('Access request check failed:',error.message);return}
+ const rows=data||[],ids=new Set(rows.map(r=>r.request_id));
+ const fresh=rows.filter(r=>!seenAccessRequestIds.has(r.request_id));
+ if(showPopup&&fresh.length){const first=fresh[0];alert((first.display_name||first.username||'Someone')+' (@'+(first.username||'user')+') has requested access to "'+(vault.name||'your workspace')+'". Open Profile → Access requests to respond.')}
+ seenAccessRequestIds=ids;accessRequestCount=rows.length;
+ const dot=$('profile-request-dot');if(dot)dot.classList.toggle('hidden',rows.length===0);
+ const badge=$('profile-request-count');if(badge){badge.textContent=String(rows.length);badge.classList.toggle('hidden',rows.length===0)}
+}
+async function renderOwnerAccessRequests(){
+ const host=$('access-requests-list');if(!host||!vault)return;host.replaceChildren();
+ const {data,error}=await sb.rpc('list_onespace_access_requests',{p_vault_id:vault.id});
+ if(error){msg('access-requests-message',error.message);return}
+ const rows=data||[];
+ if(!rows.length){host.textContent='No pending access requests.';msg('access-requests-message','');await loadOwnerAccessRequests();return}
+ rows.forEach(r=>{
+  const card=document.createElement('article');card.className='workspace-member-row access-request-row';
+  const details=document.createElement('div');details.className='workspace-member-details';
+  const title=document.createElement('b');title.textContent=r.display_name||'OneSpace user';
+  const sub=document.createElement('small');sub.textContent='@'+(r.username||'user')+' · Requested '+new Date(r.requested_at).toLocaleString();
+  details.append(title,sub);card.append(details);
+  const actions=document.createElement('div');actions.className='access-request-actions';
+  const accept=document.createElement('button');accept.type='button';accept.className='primary';accept.textContent='Accept';
+  const decline=document.createElement('button');decline.type='button';decline.className='secondary';decline.textContent='Decline';
+  const decide=async approved=>{accept.disabled=true;decline.disabled=true;try{const {error:decisionError}=await sb.rpc('decide_onespace_access_request',{p_request_id:r.request_id,p_approve:approved});if(decisionError)throw decisionError;card.remove();msg('access-requests-message',approved?(r.display_name||r.username)+' now has workspace access.':'Request declined.');await loadOwnerAccessRequests();if(approved){const {data:members}=await sb.from('vault_members').select('vault_id,vaults(id,name,owner_id)').order('joined_at',{ascending:true});workspaceRows=[...new Map((members||[]).map(x=>x.vaults).filter(Boolean).map(w=>[w.id,w])).values()]}}catch(err){msg('access-requests-message',err.message||'Could not update request.');accept.disabled=false;decline.disabled=false}};
+  accept.onclick=()=>decide(true);decline.onclick=()=>decide(false);actions.append(accept,decline);card.append(actions);host.append(card);
+ });
+ msg('access-requests-message','');
+}
+$('profile-access-requests')?.addEventListener('click',async()=>{hide('profile-panel');show('access-requests-panel');await renderOwnerAccessRequests()});
+$('access-requests-back')?.addEventListener('click',()=>{hide('access-requests-panel');show('profile-panel')});
+function startOwnerAccessRequestPolling(){
+ if(approvalRequestPoll)clearInterval(approvalRequestPoll);
+ if(vault?.owner_id===profile?.user_id){loadOwnerAccessRequests(false);approvalRequestPoll=setInterval(()=>loadOwnerAccessRequests(true),12000)}
+}
 let mediaLoadToken=0;
 let knownMediaWorkspaceId=null,knownMediaIds=null,activityToastTimer=null,activityBatchTimer=null,pendingActivityItems=[];
 async function showNewFileActivity(items){if(!items.length||currentView!=='home'||$('home-view').classList.contains('hidden'))return;const counts=new Map();try{const {data,error}=await sb.rpc('list_vault_members',{p_vault_id:vault.id});if(!error)(data||[]).forEach(m=>counts.set(m.user_id,m.display_name||m.username||'A member'))}catch{}const uploaders=[...new Set(items.map(x=>x.uploader_id).filter(Boolean))];let sentence;if(uploaders.length===1){const who=counts.get(uploaders[0])||(uploaders[0]===profile?.user_id?profile.display_name:'A member');sentence=who+' added '+items.length+' new file'+(items.length===1?'':'s')+' to the workspace.'}else{sentence=items.length+' new file'+(items.length===1?' was':'s were')+' added to the workspace.'}const toast=$('activity-toast'),label=$('activity-toast-message');if(!toast||!label)return;label.textContent=sentence;toast.classList.remove('hidden');if(activityToastTimer)clearTimeout(activityToastTimer);activityToastTimer=setTimeout(()=>toast.classList.add('hidden'),9000)}
