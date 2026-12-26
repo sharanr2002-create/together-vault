@@ -89,7 +89,7 @@ async function enterWorkspace(id){
  $('workspace-select').value=vault.id;
  hide('workspace-picker');hide('folder-view');hide('notes-view');hide('profile-panel');hide('share-panel');show('home-view');
  ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
- await loadMedia();await loadNotes();window.scrollTo(0,0);
+ await loadMedia();await loadNotes();await consumeIncomingSharedFiles();window.scrollTo(0,0);
 }
 function setAuthMode(mode){authMode=mode;$('name-field').classList.toggle('hidden',mode==='login');$('display-name').required=mode==='signup';$('auth-submit').textContent=mode==='signup'?'Create account':'Sign in';$('auth-toggle').textContent=mode==='signup'?'Already have an account? Sign in':'New here? Create account';$('auth-subtitle').textContent=mode==='signup'?'Create your account once':'Sign in to your workspace';$('password').autocomplete=mode==='signup'?'new-password':'current-password';msg('auth-message','')}
 $('auth-toggle').addEventListener('click',event=>{
@@ -473,7 +473,7 @@ function toggleFileSelection(item){
 }
 function showFolderActionsMenu(trigger){
  document.querySelectorAll('.folder-actions-menu').forEach(m=>m.remove());
- const menu=document.createElement('div');menu.className='item-menu folder-actions-menu';
+ const menu=document.createElement('div');menu.className='item-menu folder-actions-menu';menu.setAttribute('aria-label','Folder options');
  const add=(label,action,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=()=>{menu.remove();
   if(action==='select')setSelectionMode(true);
   if(action==='all'){setSelectionMode(true);selectedFileIds=new Set(visibleFolderRows().map(x=>x.id));render()}
@@ -608,6 +608,20 @@ function detectFileType(file){
  const types={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',heic:'image/heic',heif:'image/heif',avif:'image/avif',tif:'image/tiff',tiff:'image/tiff',bmp:'image/bmp',mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',webm:'video/webm',mkv:'video/x-matroska',avi:'video/x-msvideo',mpeg:'video/mpeg',mpg:'video/mpeg',mpe:'video/mpeg',ogv:'video/ogg','3gp':'video/3gpp','3g2':'video/3gpp2',mts:'video/mp2t',m2ts:'video/mp2t',ts:'video/mp2t',wmv:'video/x-ms-wmv',flv:'video/x-flv',f4v:'video/x-f4v',pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',rtf:'application/rtf',csv:'text/csv',zip:'application/zip',rar:'application/vnd.rar','7z':'application/x-7z-compressed',pages:'application/octet-stream',numbers:'application/octet-stream',key:'application/octet-stream',md:'text/markdown',json:'application/json',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',aac:'audio/aac',ogg:'audio/ogg',flac:'audio/flac'};
  const browserType=(file.type||'').toLowerCase();
  return browserType&&browserType!=='application/octet-stream'?browserType:(types[ext]||browserType||'application/octet-stream');
+}
+async function consumeIncomingSharedFiles(){
+ if(!vault||!('indexedDB' in window))return;
+ try{
+  const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('together-space-share-inbox',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('incoming'))request.result.createObjectStore('incoming',{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+  const record=await new Promise((resolve,reject)=>{const tx=db.transaction('incoming','readonly');const request=tx.objectStore('incoming').get('pending');request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error)});
+  if(!record||!Array.isArray(record.files)||!record.files.length){db.close();return}
+  const files=record.files.filter(file=>file instanceof File&&file.size>0);
+  if(!files.length){db.close();return}
+  msg('upload-message','Received '+files.length+' file'+(files.length===1?'':'s')+' from another app. Uploading to '+vault.name+'…');
+  await uploadFiles(files);
+  await new Promise((resolve,reject)=>{const tx=db.transaction('incoming','readwrite');tx.objectStore('incoming').delete('pending');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+  db.close();
+ }catch(error){console.warn('Could not process incoming shared files:',error);msg('upload-message','Files were shared to Together Space but could not be imported yet. Reopen the app and try again.')}
 }
 async function uploadFiles(fileList){
  if(!vault){msg('upload-message','Open or create a workspace before uploading.');return}
