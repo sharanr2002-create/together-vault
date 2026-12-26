@@ -141,7 +141,7 @@ async function restoreSavedSession(){
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
   if(inviteCode){
-    history.replaceState(null,'',window.location.pathname+window.location.search+'#shared-access');
+    history.replaceState(null,'',window.location.pathname);
     if(data.session){if(status)status.textContent='Opening Shared Access…';await route(data.session.user)}
     else{authScreen();setAuthMode('login')}
     return;
@@ -220,7 +220,7 @@ async function loadWorkspaceCode(){
  const {data,error}=await sb.rpc('create_onespace_approval_invite',{p_vault_id:vault.id});
  if(error){msg('share-message','Run supabase/onespace-approval-invites.sql in Supabase SQL Editor, then reopen Share workspace.');return}
  const row=Array.isArray(data)?data[0]:null;if(!row?.invite_token){msg('share-message','Could not create the invitation link.');return}
- const url=new URL('./',window.location.href);url.searchParams.set('invite',row.invite_token);url.hash='shared-access';
+ const url=new URL('./',window.location.href);url.search='';url.searchParams.set('invite',row.invite_token);url.hash='shared-access';
  approvalInviteUrl=url.href;approvalInviteExpiry=new Date(row.expires_at);
  $('workspace-invite-link').textContent=approvalInviteUrl;
  updateInviteButtons(true);
