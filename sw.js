@@ -1,7 +1,7 @@
-const CACHE='together-space-v65';
-const SHELL=['./','./index.html','./styles.css?v=65','./app.js?v=65','./manifest.webmanifest?v=59','./icon.svg'];
+const CACHE='together-space-v66';
+const SHELL=['./','./index.html','./styles.css?v=v66','./app.js?v=v66','./manifest.webmanifest?v=59','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v64')||key.startsWith('together-space-v63')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v66')||key.startsWith('together-space-v66')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;
