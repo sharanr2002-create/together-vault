@@ -380,3 +380,9 @@ button,.upload{cursor:pointer;font-family:inherit}
   user-select:text!important;
   -webkit-touch-callout:default!important;
 }
+
+/* v60: reliable touch long-press selection and context actions */
+#folder-view,.memory,.memory *{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important}
+#folder-view{touch-action:pan-y}
+.file-context-menu{z-index:2147483000;pointer-events:auto}
+.file-context-menu button{min-height:44px;touch-action:manipulation}
