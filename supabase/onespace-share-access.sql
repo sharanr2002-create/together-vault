@@ -42,12 +42,12 @@ create or replace function public.rotate_workspace_invite_codes()
 returns void language plpgsql security definer set search_path=public,extensions as $$
 declare v record; new_code text;
 begin
- for v in select vault_id,access_code from public.vault_access_codes where auto_rotate=true
+ for v in select vault_id,access_code,updated_at from public.vault_access_codes where auto_rotate=true
  loop
   new_code:=lpad((floor(random()*100000000))::bigint::text,8,'0');
   update public.vaults set access_code_hash=crypt(new_code,gen_salt('bf')) where id=v.vault_id;
   update public.vault_access_codes
-   set previous_code=v.access_code,previous_expires_at=now()+interval '4 minutes',
+   set previous_code=v.access_code,previous_expires_at=v.updated_at+interval '4 minutes',
        access_code=new_code,updated_at=now()
    where vault_id=v.vault_id;
  end loop;
