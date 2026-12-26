@@ -78,7 +78,7 @@ alter table public.vault_access_codes add column if not exists previous_code tex
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
 -- Convert every existing workspace to a fresh numeric 8-digit code and enforce rotation.
-do $
+do $$
 declare v record; new_code text;
 begin
  for v in select vault_id from public.vault_access_codes
@@ -91,7 +91,7 @@ begin
    where vault_id=v.vault_id;
  end loop;
 end;
-$;
+$$;
 
 -- Each code remains valid for four minutes from generation; the one-minute overlap
 -- lets people use the previous code briefly after the next three-minute rotation.
