@@ -521,3 +521,19 @@ button,.upload{cursor:pointer;font-family:inherit}
 .file-select-check{position:absolute;z-index:5;top:9px;left:9px;width:29px;height:29px;border:2px solid #fff;border-radius:50%;background:#fff;color:#24558a;box-shadow:0 2px 8px #173b6340;font-size:16px;font-weight:800}
 .memory.is-selected .file-select-check{background:#24558a;color:#fff;border-color:#fff}
 @media(max-width:520px){.folder-title-row .folder-actions{gap:6px}.bulk-actions{gap:6px;padding:8px}.bulk-actions button{padding:0 9px;font-size:11px}}
+
+
+/* v80: keep folder controls in one compact, aligned top row on desktop and mobile. */
+#folder-view .folder-title-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:nowrap!important}
+#folder-view .folder-title-row>div:first-child{min-width:0;flex:1 1 auto}
+#folder-view .folder-title-row .folder-actions{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;flex-wrap:nowrap!important;width:auto!important}
+#folder-view .folder-title-row .folder-actions>*{box-sizing:border-box!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 13px!important;border-radius:9px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important;text-align:center!important}
+#folder-view .folder-title-row .folder-actions #folder-more-actions{width:40px!important;min-width:40px!important;padding:0!important}
+#folder-view .folder-title-row .folder-actions #folder-more-actions svg{width:21px;height:21px;display:block}
+@media(max-width:650px){
+ #folder-view .folder-title-row{gap:8px!important;margin:6px 0 14px!important}
+ #folder-view .folder-title-row h2{font-size:22px!important}
+ #folder-view .folder-title-row .folder-actions{gap:6px!important}
+ #folder-view .folder-title-row .folder-actions>*{height:40px!important;min-height:40px!important;padding:0 9px!important;font-size:12px!important}
+ #folder-view .folder-title-row .folder-actions #folder-more-actions{width:40px!important;min-width:40px!important;padding:0!important}
+}
