@@ -51,7 +51,7 @@ async function route(user){
  msg('account-label',p.display_name+' · @'+p.username);
  $('account-menu-name').textContent=p.display_name;
  $('account-menu-username').textContent='@'+p.username;$('profile-share-id').textContent=p.share_id||'Generating…';
- $('profile-manage-members')?.classList.remove('hidden');$('share-vault')?.classList.toggle('hidden',vault?.owner_id!==profile?.user_id);$('profile-share-workspace')?.classList.toggle('hidden',vault?.owner_id!==profile?.user_id);
+ $('share-vault')?.classList.toggle('hidden',vault?.owner_id!==profile?.user_id);$('manage-workspace-members')?.classList.remove('hidden');$('leave-workspace')?.classList.toggle('hidden',vault?.owner_id===profile?.user_id);
  $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
  $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'OneSpace';
  const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
@@ -87,6 +87,27 @@ async function renderWorkspacePicker(){
   const renameAction=document.createElement('button');renameAction.type='button';renameAction.textContent='Rename workspace';
   renameAction.onclick=async event=>{event.stopPropagation();editMenu.classList.add('hidden');const next=prompt('Rename workspace:',rawName);if(next===null)return;const value=next.trim();if(!value){alert('Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name:value}).eq('id',w.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The change was not confirmed. Check workspace rename permissions in Supabase.');workspaceRows=workspaceRows.map(item=>item.id===w.id?{...item,name:data.name}:item);if(vault?.id===w.id){vault={...vault,name:data.name};$('workspace-title').textContent=data.name}await renderWorkspacePicker()}catch(err){alert('Could not rename workspace: '+(err.message||'Unknown error'))}};
   editMenu.append(renameAction);
+  if(w.owner_id===profile?.user_id){
+   const transferAction=document.createElement('button');transferAction.type='button';transferAction.textContent='Transfer workspace ownership';
+   transferAction.onclick=async event=>{
+    event.stopPropagation();editMenu.classList.add('hidden');transferAction.disabled=true;
+    try{
+     const {data:members,error}=await sb.rpc('onespace_list_workspace_members',{p_vault_id:w.id});if(error)throw error;
+     const candidates=(members||[]).filter(member=>member.user_id!==profile.user_id);
+     if(!candidates.length)throw new Error('Invite and approve another member first. Ownership can only be transferred to an existing workspace member.');
+     const choices=candidates.map((member,index)=>(index+1)+'. '+(member.display_name||member.username||'Member')+' (@'+(member.username||'user')+')').join('\\n');
+     const answer=prompt('Choose the new owner by number:\\n'+choices);if(answer===null)return;
+     const chosen=candidates[Number(answer)-1];if(!chosen)throw new Error('Enter a valid member number.');
+     if(!confirm('Transfer ownership of "'+rawName+'" to '+(chosen.display_name||chosen.username)+'? You will remain a regular member.'))return;
+     const {error:transferError}=await sb.rpc('transfer_vault_ownership',{p_vault_id:w.id,p_new_owner_id:chosen.user_id});if(transferError)throw transferError;
+     workspaceRows=workspaceRows.map(item=>item.id===w.id?{...item,owner_id:chosen.user_id}:item);
+     if(vault?.id===w.id)vault={...vault,owner_id:chosen.user_id};
+     alert('Workspace ownership transferred. Your account remains a member.');await renderWorkspacePicker();
+    }catch(err){alert('Could not transfer ownership: '+(err.message||'Please try again.'))}
+    finally{transferAction.disabled=false}
+   };
+   editMenu.append(transferAction);
+  }
   if(w.owner_id===profile?.user_id && fileCounts.get(w.id)===0){
    const deleteAction=document.createElement('button');deleteAction.type='button';deleteAction.className='menu-danger';deleteAction.textContent='Delete empty workspace';
    deleteAction.onclick=async event=>{event.stopPropagation();editMenu.classList.add('hidden');if(!confirm('Permanently delete the empty workspace “'+rawName+'”?'))return;try{const {count,error:checkError}=await sb.from('media_items').select('id',{count:'exact',head:true}).eq('vault_id',w.id);if(checkError)throw checkError;if((count||0)>0)throw new Error('This workspace now contains files. Delete is available only when it is empty.');const {data,error}=await sb.from('vaults').delete().eq('id',w.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm deletion. Check workspace delete permissions in Supabase.');workspaceRows=workspaceRows.filter(item=>item.id!==w.id);if(vault?.id===w.id)vault=null;await renderWorkspacePicker()}catch(err){alert('Could not delete workspace: '+(err.message||'Unknown error'))}};
@@ -167,8 +188,22 @@ $('create-form').onsubmit=async e=>{e.preventDefault();try{msg('setup-message','
 $('join-form').onsubmit=async e=>{e.preventDefault();try{const {data:userData,error:userError}=await sb.auth.getUser();if(userError)throw userError;const user=userData.user;if(!user)throw new Error('Your session expired. Reopen the invitation link.');if(user.is_anonymous){const displayName=$('join-name').value.trim();if(!displayName)throw new Error('Enter your name first.');const slug=displayName.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,11)||'guest';const suffix=Array.from(crypto.getRandomValues(new Uint8Array(2))).map(v=>v.toString(16).padStart(2,'0')).join('');const username=slug+'_invite_'+suffix;const {error:profileError}=await sb.from('vault_profiles').update({display_name:displayName,username}).eq('user_id',user.id);if(profileError)throw profileError;profile={...profile,display_name:displayName,username};}msg('setup-message','Checking workspace access code…');const {error}=await sb.rpc('join_private_vault',{p_access_code:$('join-code').value.trim()});if(error)throw error;await route(user)}catch(err){msg('setup-message',err.message)}};
 async function confirmSignOut(){if(!confirm('Are you sure you want to sign out of OneSpace?'))return;const {error}=await sb.auth.signOut();if(error)alert('Could not sign out: '+error.message)}
 $('setup-signout').onclick=confirmSignOut;$('signout').onclick=confirmSignOut;
+$('leave-workspace')?.addEventListener('click',async()=>{
+ $('account-menu').classList.add('hidden');if(!vault||!profile)return;
+ if(vault.owner_id===profile.user_id){alert('Workspace owners must transfer ownership from My Workspaces before leaving.');return}
+ if(!confirm('Leave "'+(vault.name||'this workspace')+'"? Your OneSpace account will remain active. Shared files and workspace data will not be deleted.'))return;
+ const button=$('leave-workspace');button.disabled=true;
+ try{
+  const {error}=await sb.rpc('onespace_leave_workspace',{p_vault_id:vault.id});if(error)throw error;
+  workspaceRows=workspaceRows.filter(w=>w.id!==vault.id);vault=null;
+  if(approvalRequestPoll){clearInterval(approvalRequestPoll);approvalRequestPoll=null}
+  hide('home-view');hide('folder-view');hide('notes-view');hide('share-panel');hide('workspace-members-panel');show('workspace-picker');
+  await renderWorkspacePicker();alert('You left the workspace. Your OneSpace account and shared workspace content remain safe.');
+ }catch(err){alert('Could not leave workspace: '+(err.message||'Please try again.'))}
+ finally{button.disabled=false}
+});
 $('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}if(!profile){await restoreSavedSession()}else{await loadMedia();await loadOwnerAccessRequests(false);msg('refresh-message','Workspace updated.')}}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
-$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('share-vault')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);$('profile-share-workspace')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);$('profile-manage-members')?.classList.remove('hidden');knownMediaWorkspaceId=null;knownMediaIds=null;$('workspace-title').textContent=vault.name||'OneSpace';await loadMedia();await loadNotes()}};
+$('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('share-vault')?.classList.toggle('hidden',vault.owner_id!==profile?.user_id);$('leave-workspace')?.classList.toggle('hidden',vault.owner_id===profile?.user_id);knownMediaWorkspaceId=null;knownMediaIds=null;$('workspace-title').textContent=vault.name||'OneSpace';await loadMedia();await loadNotes()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{authScreen();setAuthMode('login');msg('auth-message','You are still signed in. Choose or join a workspace when you are ready.')}};
@@ -177,8 +212,7 @@ $('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('not
 $('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
 
 $('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};
-$('install-onespace')?.addEventListener('click',async()=>{
- $('account-menu').classList.add('hidden');
+async function installOneSpace(){
  if(appIsInstalled){alert('OneSpace is already installed on this device.');return}
  if(deferredInstallPrompt){
   const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
@@ -186,7 +220,8 @@ $('install-onespace')?.addEventListener('click',async()=>{
   return;
  }
  showInstallHelp();
-});
+}
+$('auth-install-onespace')?.addEventListener('click',installOneSpace);
 function showInstallHelp(){
  const ua=navigator.userAgent||'';
  if(/iPhone|iPad|iPod/i.test(ua))alert('To add OneSpace to your Home Screen:\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap Add.');
@@ -196,9 +231,8 @@ function showInstallHelp(){
 document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ applyAppTheme(document.body.dataset.theme||'blue'); $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
 $('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
 $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value));
- $('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode();await renderOwnerAccessRequests()});
- $('profile-manage-members')?.addEventListener('click',async()=>{msg('members-message','Loading workspace members…');show('workspace-members-panel');await loadWorkspaceMembers()});
- $('members-back')?.addEventListener('click',()=>hide('workspace-members-panel'));
+ $('manage-workspace-members')?.addEventListener('click',async()=>{$('account-menu').classList.add('hidden');hide('home-view');show('workspace-members-panel');msg('members-message','Loading workspace members…');await loadWorkspaceMembers()});
+ $('members-back')?.addEventListener('click',()=>{hide('workspace-members-panel');show('home-view')});
  async function loadWorkspaceMembers(){
   const host=$('workspace-members-list');if(!host)return;
   host.replaceChildren();
@@ -217,20 +251,6 @@ $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value
     const sub=document.createElement('small');sub.textContent='@'+(member.username||'user')+' · '+member.role;
     details.append(title,sub);row.append(details);
     if(member.role!=='owner'&&vault.owner_id===profile?.user_id){
-     const transfer=document.createElement('button');transfer.type='button';transfer.className='member-transfer-button';transfer.textContent='Make owner';
-     transfer.onclick=async()=>{
-      if(!confirm('Transfer ownership of "'+(vault.name||'this workspace')+'" to '+(member.display_name||member.username)+'? You will become a regular member.'))return;
-      transfer.disabled=true;
-      try{
-       const {error:transferError}=await sb.rpc('transfer_vault_ownership',{p_vault_id:vault.id,p_new_owner_id:member.user_id});
-       if(transferError)throw transferError;
-       vault={...vault,owner_id:member.user_id};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);
-       $('share-vault')?.classList.add('hidden');$('profile-share-workspace')?.classList.add('hidden');
-       msg('members-message','Workspace ownership transferred. Your account remains a member.');
-       await loadWorkspaceMembers();
-      }catch(err){msg('members-message','Could not transfer ownership: '+(err.message||'Please try again.'));transfer.disabled=false}
-     };
-     row.append(transfer);
      const remove=document.createElement('button');remove.type='button';remove.className='member-remove-button';remove.textContent='Remove access';
      remove.onclick=async()=>{
       if(!confirm('Remove '+(member.display_name||member.username)+' from this workspace? Their OneSpace account and all shared workspace files will remain.'))return;
@@ -256,7 +276,27 @@ $('appearance-theme')?.addEventListener('change',e=>applyAppTheme(e.target.value
  if($('profile-manage-members'))$('profile-manage-members').classList.remove('hidden');
 
 $('profile-form').onsubmit=async e=>{e.preventDefault();const display_name=$('profile-name').value.trim(),username=$('profile-username').value.trim().toLowerCase(),password=$('profile-password').value;if(display_name.length<1||!/^[a-z0-9_]{3,24}$/.test(username)){msg('profile-message','Use a username with 3–24 letters, numbers or underscores.');return}try{msg('profile-message','Saving profile…');const {data:userData}=await sb.auth.getUser();const user=userData.user;const {data:existing,error:checkError}=await sb.from('vault_profiles').select('user_id').eq('username',username).neq('user_id',user.id).maybeSingle();if(checkError)throw checkError;if(existing)throw new Error('That username is already taken.');if(password&&password.length<8)throw new Error('New password must contain at least 8 characters.');if(username!==profile.username){const {error:authError}=await sb.auth.updateUser({email:loginEmail(username)});if(authError)throw authError}if(password){const {error:pwError}=await sb.auth.updateUser({password});if(pwError)throw pwError}const {error:updateError}=await sb.from('vault_profiles').update({display_name,username}).eq('user_id',user.id);if(updateError)throw updateError;profile={...profile,display_name,username};msg('account-label',display_name+' · @'+username);msg('profile-message','Profile updated successfully.');$('profile-password').value=''}catch(err){msg('profile-message',err.message)}};
-$('delete-account')?.addEventListener('click',async()=>{const userResult=await sb.auth.getUser();const currentUser=userResult.data?.user;if(!currentUser){msg('delete-account-message','Your session has expired. Sign in again.');return}if(!confirm('Permanently delete your OneSpace account? Your account and profile will be removed from all workspaces. Shared workspaces, notes, folders and uploaded files will remain. This cannot be undone.'))return;const button=$('delete-account');button.disabled=true;try{if(!currentUser.is_anonymous){const password=$('delete-account-password').value;if(!password)throw new Error('Enter your current password to confirm account deletion.');const {error:reauthError}=await sb.auth.signInWithPassword({email:loginEmail(profile.username),password});if(reauthError)throw new Error('Password verification failed. '+reauthError.message)}const {data:sessionData,error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;const token=sessionData.session?.access_token;if(!token)throw new Error('Your session expired. Sign in again.');const response=await fetch(SUPABASE_URL+'/functions/v1/delete-onespace-account',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':SUPABASE_ANON_KEY},body:'{}'});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Account deletion service is not ready. Deploy the delete-onespace-account Edge Function and run the account-management SQL migration.');await sb.auth.signOut();alert('Your OneSpace account has been deleted. Shared workspace data and files were preserved.');window.location.reload()}catch(err){msg('delete-account-message',err.message||'Could not delete account.');button.disabled=false}});
+$('delete-account')?.addEventListener('click',async()=>{
+ const userResult=await sb.auth.getUser();const currentUser=userResult.data?.user;
+ if(!currentUser){msg('delete-account-message','Your session has expired. Sign in again.');return}
+ if(!confirm('Permanently delete your OneSpace account? Shared workspaces, folders, notes and uploaded files will be preserved. This cannot be undone.'))return;
+ const button=$('delete-account');button.disabled=true;
+ try{
+  if(!currentUser.is_anonymous){
+   const password=$('delete-account-password').value;if(!password)throw new Error('Enter your current password to confirm account deletion.');
+   const {error:reauthError}=await sb.auth.signInWithPassword({email:loginEmail(profile.username),password});if(reauthError)throw new Error('Password verification failed. '+reauthError.message);
+  }
+  msg('delete-account-message','Securely deleting your account…');
+  const {data,error}=await sb.functions.invoke('delete-onespace-account',{body:{}});
+  if(error){
+   const detail=error.context?.json?.error||error.message||'Unknown Edge Function error';
+   if(error.name==='FunctionsFetchError'||/failed to fetch|fetch failed/i.test(detail))throw new Error('The account deletion service is not deployed or cannot be reached. Deploy supabase/functions/delete-onespace-account in Supabase Edge Functions, then try again.');
+   throw new Error(detail);
+  }
+  if(!data?.success)throw new Error(data?.error||'The server did not confirm account deletion.');
+  await sb.auth.signOut();alert('Your OneSpace account has been deleted. Shared workspace data and files were preserved.');window.location.reload();
+ }catch(err){msg('delete-account-message',err.message||'Could not delete account.');button.disabled=false}
+});
 $('upgrade-submit').onclick=async()=>{const password=$('upgrade-password').value;if(password.length<8){msg('upgrade-message','Use at least 8 characters.');return}const username=profile.username;const {data,error}=await sb.auth.updateUser({email:loginEmail(username),password});if(error){msg('upgrade-message',error.message);return}msg('upgrade-message','Password saved. Your existing files and workspace membership are preserved.');$('upgrade-account')?.classList.add('hidden')};
 
 let approvalInviteUrl='',approvalInviteExpiry=null,approvalRequestPoll=null,seenAccessRequestIds=new Set(),accessRequestCount=0;
