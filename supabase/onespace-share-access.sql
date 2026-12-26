@@ -64,7 +64,7 @@ create trigger vault_profiles_share_id_trigger before insert or update on public
 for each row execute function public.ensure_onespace_share_id();
 
 -- Initialize codes for any older workspace not yet in the invite-code registry.
-do $$
+do $init$
 declare
  v record;
  new_code text;
@@ -76,13 +76,13 @@ begin
   insert into public.vault_access_codes(vault_id,access_code,auto_rotate,updated_at) values(v.id,new_code,true,now());
  end loop;
 end;
-$$;
+$init$;
 
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
 -- Convert every existing workspace to a fresh numeric 8-digit code and enforce rotation.
-do $$
+do $rotate$
 declare
  v record;
  new_code text;
@@ -97,7 +97,7 @@ begin
    where vault_id=v.vault_id;
  end loop;
 end;
-$$;
+$rotate$;
 
 -- Each code remains valid for four minutes from generation; the one-minute overlap
 -- lets people use the previous code briefly after the next three-minute rotation.
@@ -166,7 +166,7 @@ grant execute on function public.get_onespace_share_invite(uuid) to authenticate
 grant execute on function public.join_workspace_by_share_invite(text,text) to authenticated;
 
 -- Recreate the existing three-minute scheduler using the new overlap-aware rotator.
-do $$
+do $rotate$
 begin
  if exists(select 1 from cron.job where jobname='together-space-rotate-invite-codes') then
   perform cron.unschedule('together-space-rotate-invite-codes');
