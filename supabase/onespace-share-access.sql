@@ -166,12 +166,13 @@ grant execute on function public.get_onespace_share_invite(uuid) to authenticate
 grant execute on function public.join_workspace_by_share_invite(text,text) to authenticated;
 
 -- Recreate the existing three-minute scheduler using the new overlap-aware rotator.
-do $rotate$
+do $cron$
 begin
  if exists(select 1 from cron.job where jobname='together-space-rotate-invite-codes') then
   perform cron.unschedule('together-space-rotate-invite-codes');
  end if;
-end; $$;
+end;
+$cron$;
 select cron.schedule('together-space-rotate-invite-codes','*/3 * * * *',
  'select public.rotate_workspace_invite_codes();');
 
