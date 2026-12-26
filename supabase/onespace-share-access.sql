@@ -10,6 +10,7 @@ create table if not exists public.vault_access_codes (
 );
 alter table public.vault_access_codes enable row level security;
 revoke all on public.vault_access_codes from anon,authenticated;
+alter table public.vault_access_codes add column if not exists auto_rotate boolean not null default true;
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
