@@ -59,8 +59,8 @@ returns table(access_code text,code_updated_at timestamptz)
 language plpgsql security definer set search_path=public as $$
 begin
  if auth.uid() is null then raise exception 'Please sign in first'; end if;
- if not exists(select 1 from public.vault_members where vault_id=p_vault_id and user_id=auth.uid()) then
-  raise exception 'Only workspace members can view this invitation';
+ if not exists(select 1 from public.vaults where id=p_vault_id and owner_id=auth.uid()) then
+  raise exception 'Only the workspace owner can create invitations';
  end if;
  return query select c.access_code,c.updated_at from public.vault_access_codes c
  where c.vault_id=p_vault_id;
@@ -79,10 +79,11 @@ begin
  select user_id into target_user from public.vault_profiles where upper(share_id)=upper(trim(p_share_id));
  if target_user is null then raise exception 'Share ID not found'; end if;
  select c.vault_id into target_vault
- from public.vault_access_codes c
- where (c.access_code=p_code or (c.previous_code=p_code and c.previous_expires_at>now()))
+ from public.vault_access_codes c join public.vaults v on v.id=c.vault_id
+ where v.owner_id=target_user
+   and (c.access_code=p_code or (c.previous_code=p_code and c.previous_expires_at>now()))
  order by c.updated_at desc limit 1;
- if target_vault is null then raise exception 'This invitation code has expired or is incorrect. Ask the owner for the latest code.'; end if;
+ if target_vault is null then raise exception 'This invitation code has expired, is incorrect, or does not belong to that Share ID. Ask the workspace owner for the latest invitation.'; end if;
  if exists(select 1 from public.vault_members where vault_id=target_vault and user_id=auth.uid()) then
   return target_vault;
  end if;
