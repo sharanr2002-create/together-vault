@@ -18,6 +18,7 @@ function applyAppTheme(theme){
 }
 try{applyAppTheme(localStorage.getItem(THEME_STORAGE_KEY)||'blue')}catch(_){applyAppTheme('blue')}
 let vault=null,mediaRows=[],folderRows=[],currentFolderId=null,profile=null,activeFolder='recent',mediaChannel=null,authMode='login',workspaceRows=[],currentView='home';
+let inviteCodePollTimer=null,inviteCountdownTimer=null;
 let deferredInstallPrompt=null,appIsInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event});
 window.addEventListener('appinstalled',()=>{appIsInstalled=true;deferredInstallPrompt=null;alert('OneSpace has been installed successfully.')});
@@ -212,7 +213,7 @@ function getWorkspaceInvite(){
  return {appUrl:approvalInviteUrl,inviteUrl:approvalInviteUrl,name,message};
 }
 function updateInviteButtons(enabled){['share-invite-native','share-invite-whatsapp','share-invite-email','copy-invite','copy-workspace-invite-link','copy-share-id-value','copy-access-code-value'].forEach(id=>{const b=$(id);if(b)b.disabled=!enabled})}
-function stopInviteCodeRefresh(){if(inviteCodePollTimer)clearInterval(inviteCodePollTimer);if(inviteCountdownTimer)clearInterval(inviteCountdownTimer);inviteCodePollTimer=null;inviteCountdownTimer=null}
+function stopInviteCodeRefresh(){if(inviteCodePollTimer!==null){clearInterval(inviteCodePollTimer);inviteCodePollTimer=null}if(inviteCountdownTimer!==null){clearInterval(inviteCountdownTimer);inviteCountdownTimer=null}}
 async function loadWorkspaceCode(){
  const idEl=$('share-display-id'),codeEl=$('share-display-code'),linkEl=$('workspace-invite-link');
  if(!vault){idEl.textContent='No workspace selected';codeEl.textContent='Unavailable';linkEl.textContent='';msg('share-message','Open a workspace you own, then choose Share workspace.');return}
