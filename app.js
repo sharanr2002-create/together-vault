@@ -140,11 +140,12 @@ async function restoreSavedSession(){
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
   if(inviteCode){
-   // Every invitation is a code-entry flow, even if this device still has
-   // an old authenticated or anonymous session. Discard that local session
-   // and create a fresh guest identity before showing the code form.
-   if(status)status.textContent='Starting a fresh invitation session…';
-   if(data.session){
+    history.replaceState(null,'',window.location.pathname+window.location.search+'#shared-access');
+    if(data.session){if(status)status.textContent='Opening Shared Access…';await route(data.session.user)}
+    else{authScreen();setAuthMode('login')}
+    return;
+   }
+  if(data.session){
     const {error:signOutError}=await sb.auth.signOut({scope:'local'});
     if(signOutError)throw signOutError;
    }
