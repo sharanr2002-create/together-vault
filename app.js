@@ -225,18 +225,22 @@ function showFileContextMenu(x,y,item){
  document.body.append(menu);
 }
 function folderContextTarget(target){return target?.closest?.('.memory')||null}
-function isBlankFolderArea(target){return !!target&&!target.closest('.memory,.subfolder-card,button,input,select,label,.folder-tools,.folder-title-row,.back-button')&&(target===$('folder-view')||!!target.closest('#grid,#empty,#subfolder-list'))}
+function isBlankFolderArea(target){
+ if(!target||!folderSurface?.contains(target))return false;
+ return !target.closest('.memory,.subfolder-card,button,input,select,textarea,label,a,[contenteditable="true"],.folder-tools,.back-button,.file-context-menu');
+}
 function resolveFolderContextItem(card){if(!card)return null;const id=card.dataset.fileId;return mediaRows.find(item=>item.id===id)||null}
 const folderSurface=$('folder-view');
 folderSurface?.addEventListener('contextmenu',e=>{
  const card=folderContextTarget(e.target),item=resolveFolderContextItem(card);
  if(card&&item){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,item);return}
- const blank=isBlankFolderArea(e.target);
- if(blank&&fileClipboard){e.preventDefault();showFileContextMenu(e.clientX,e.clientY,null)}
+ if(isBlankFolderArea(e.target)){
+  e.preventDefault();
+  if(fileClipboard)showFileContextMenu(e.clientX,e.clientY,null);
+ }
 });
 folderSurface?.addEventListener('dblclick',e=>{
- const blank=isBlankFolderArea(e.target);
- if(blank&&fileClipboard){e.preventDefault();pasteFile()}
+ if(isBlankFolderArea(e.target)&&fileClipboard){e.preventDefault();pasteFile()}
 });
 folderSurface?.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch')return;
@@ -400,7 +404,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=57',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=58',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
