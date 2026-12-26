@@ -474,7 +474,7 @@ function saveActiveNote(){
 function scheduleNoteSave(){if(!activeNote)return;$('note-status').textContent='Unsaved changes';clearTimeout(notesSaveTimer);notesSaveTimer=setTimeout(()=>saveActiveNote(),900)}
 $('open-notes').onclick=openNotes;
 $('notes-back').onclick=async()=>{await saveActiveNote();hide('notes-view');show('home-view');window.scrollTo(0,0)};
-$('new-note').onclick=createNote;$('new-note-small').onclick=createNote;
+$('new-note').onclick=createNote;
 $('note-list-back').onclick=async()=>{await saveActiveNote();activeNote=null;showNoteEditor();window.scrollTo(0,0)};
 $('note-title').addEventListener('input',scheduleNoteSave);
 $('note-content').addEventListener('input',scheduleNoteSave);
