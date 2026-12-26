@@ -21,8 +21,34 @@ async function route(user){
  $('workspace-select').replaceChildren(...workspaceRows.map(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;return o}));
  $('workspace-select').value=vault.id; $('workspace-title').textContent=vault.name||'Together Space';
  const upgrade=$('upgrade-account');if(upgrade)upgrade.classList.toggle('hidden',!user.is_anonymous);
+ hide('home-view');hide('folder-view');hide('profile-panel');hide('share-panel');show('workspace-picker');
+ renderWorkspacePicker();
+}
+function renderWorkspacePicker(){
+ const host=$('workspace-list');host.replaceChildren();
+ if(!workspaceRows.length){const p=document.createElement('p');p.className='muted';p.textContent='No workspaces yet. Create your first shared space.';host.append(p);return}
+ workspaceRows.forEach(w=>{
+  const card=document.createElement('article');card.className='workspace-choice';
+  const open=document.createElement('button');open.type='button';open.className='workspace-choice-open';
+  const icon=document.createElement('span');icon.className='workspace-choice-icon';icon.textContent='∞';
+  const details=document.createElement('span');details.className='workspace-choice-details';
+  const name=document.createElement('b');name.textContent=w.name||'Untitled workspace';
+  const sub=document.createElement('small');sub.textContent='Shared workspace';
+  details.append(name,sub);const arrow=document.createElement('span');arrow.className='workspace-choice-arrow';arrow.textContent='›';
+  open.append(icon,details,arrow);open.onclick=()=>enterWorkspace(w.id);
+  const rename=document.createElement('button');rename.type='button';rename.className='workspace-choice-rename';rename.textContent='Rename';
+  rename.onclick=async()=>{const next=prompt('Rename this workspace:',w.name||'');if(next===null)return;const value=next.trim();if(!value){alert('Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name:value}).eq('id',w.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The change was not confirmed. Check workspace rename permissions in Supabase.');workspaceRows=workspaceRows.map(item=>item.id===w.id?{...item,name:data.name}:item);if(vault?.id===w.id)vault={...vault,name:data.name};$('workspace-title').textContent=vault?.id===w.id?data.name:$('workspace-title').textContent;renderWorkspacePicker()}catch(err){alert('Could not rename workspace: '+err.message)}};
+  card.append(open,rename);host.append(card);
+ });
+}
+async function enterWorkspace(id){
+ const selected=workspaceRows.find(w=>w.id===id);if(!selected)return;
+ vault=selected;currentFolderId=null;currentView='home';
+ $('workspace-title').textContent=vault.name||'Together Space';
+ $('workspace-select').value=vault.id;
+ hide('workspace-picker');hide('folder-view');hide('profile-panel');hide('share-panel');show('home-view');
  ['recent','images','videos','audio','documents'].forEach(k=>{const el=$('count-'+k);if(el)el.textContent='…'});
- await loadMedia();
+ await loadMedia();window.scrollTo(0,0);
 }
 function setAuthMode(mode){authMode=mode;$('name-field').classList.toggle('hidden',mode==='login');$('display-name').required=mode==='signup';$('auth-submit').textContent=mode==='signup'?'Create account':'Sign in';$('auth-toggle').textContent=mode==='signup'?'Already have an account? Sign in':'New here? Create account';$('auth-subtitle').textContent=mode==='signup'?'Create your account once':'Sign in to your workspace';$('password').autocomplete=mode==='signup'?'new-password':'current-password';msg('auth-message','')}
 $('auth-toggle').onclick=()=>setAuthMode(authMode==='signup'?'login':'signup');
@@ -36,9 +62,10 @@ $('setup-signout').onclick=()=>sb.auth.signOut();$('signout').onclick=()=>sb.aut
 $('refresh-button').onclick=async()=>{const b=$('refresh-button');b.disabled=true;b.textContent='Refreshing…';try{if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}await loadMedia();msg('refresh-message','Workspace updated.')}catch(err){msg('refresh-message','Refresh failed: '+(err.message||'Please try again.'))}finally{b.disabled=false;b.textContent='↻ Refresh'}};
 $('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('workspace-select').value)||null;if(vault){$('workspace-title').textContent=vault.name||'Together Space';await loadMedia()}};
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
-$('new-workspace').onclick=()=>{hide('gallery');show('setup')};
-$('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery')}else{sb.auth.signOut()}};
+$('new-workspace').onclick=()=>{hide('workspace-picker');hide('home-view');show('setup')};
+$('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{sb.auth.signOut()}};
 $('profile-back').onclick=()=>{hide('profile-panel');show('home-view')};
+$('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
 $('share-back').onclick=()=>{hide('share-panel');show('home-view')};
 
 $('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
