@@ -772,3 +772,57 @@ body[data-theme="graphite"] .workspace-tile-open{
 /* Clearly label the create-workspace action in the workspace chooser. */
 .picker-create{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;white-space:nowrap;font-weight:650}
 .picker-create span{font-size:1.2em;line-height:1}
+
+
+/* v96: distinct, side-by-side workspace actions; override the old circular plus-only rule. */
+#workspace-picker .picker-actions{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+ align-items:stretch!important;
+ justify-content:stretch!important;
+ gap:12px!important;
+ width:100%!important;
+ margin:22px 0 0!important;
+}
+#workspace-picker .picker-actions #picker-shared-access,
+#workspace-picker .picker-actions #new-workspace{
+ box-sizing:border-box!important;
+ display:flex!important;
+ position:static!important;
+ float:none!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:none!important;
+ height:auto!important;
+ min-height:48px!important;
+ margin:0!important;
+ padding:10px 12px!important;
+ border-radius:12px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:7px!important;
+ white-space:normal!important;
+ text-align:center!important;
+ line-height:1.25!important;
+ font-size:13px!important;
+ font-weight:700!important;
+}
+#workspace-picker .picker-actions #picker-shared-access{
+ background:#f3f8ff!important;
+ border:1px solid #cbdcf0!important;
+ color:#285987!important;
+ box-shadow:0 2px 7px #1d47700b!important;
+}
+#workspace-picker .picker-actions #new-workspace{
+ background:linear-gradient(135deg,#397fc8,#24558a)!important;
+ border:1px solid #24558a!important;
+ color:#fff!important;
+ box-shadow:0 4px 10px #24558a20!important;
+}
+#workspace-picker .picker-actions #new-workspace span{font-size:18px!important;line-height:1!important}
+#workspace-picker .picker-actions button:active{transform:translateY(1px)}
+@media(max-width:480px){
+ #workspace-picker .picker-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:9px!important}
+ #workspace-picker .picker-actions #picker-shared-access,
+ #workspace-picker .picker-actions #new-workspace{min-height:52px!important;padding:9px 7px!important;font-size:12px!important}
+}
