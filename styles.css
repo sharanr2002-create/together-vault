@@ -349,3 +349,7 @@ button,.upload{cursor:pointer;font-family:inherit}
 .document-preview.has-pdf .pdf-preview-canvas{display:block!important;max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;object-fit:contain!important;object-position:center center!important;background:#fff!important}
 .document-preview.pdf-rendered .document-preview-icon{display:none!important}
 @media(max-width:650px){.document-preview.has-pdf{height:180px!important;min-height:180px!important}}
+
+/* v55: branded folder-sharing mark */
+.loading-mark{background:#fff!important;color:#245f9e!important;border:1px solid #dce8f5}
+.loading-mark svg{display:block;width:40px;height:40px}
