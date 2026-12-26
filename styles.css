@@ -495,3 +495,9 @@ button,.upload{cursor:pointer;font-family:inherit}
 .activity-toast span{min-width:0;overflow-wrap:anywhere}
 .activity-toast button{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:7px;background:#ffffff20;color:#fff;font-size:22px;line-height:1;cursor:pointer}
 .activity-toast button:active{background:#ffffff35}
+
+
+/* v75: compact login shortcut on the workspace selection screen. */
+.picker-login{flex:0 0 auto;min-height:34px;padding:0 13px;border:1px solid #cfe0f4;border-radius:8px;background:#eaf3ff;color:#24558a;font-size:12px;font-weight:700;cursor:pointer}
+.picker-login:hover{background:#dcecff;border-color:#bdd5f0}
+@media(max-width:520px){.picker-heading{align-items:flex-start}.picker-login{margin-top:2px}}
