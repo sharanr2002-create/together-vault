@@ -228,3 +228,11 @@ button,.upload{cursor:pointer;font-family:inherit}
 .memory-info{border-radius:0 0 13px 13px}
 .memory .item-menu-wrap{z-index:30}
 @media(max-width:650px){.workspace-edit-wrap{top:15px;right:15px}.workspace-edit-wrap .workspace-tile-edit{width:31px;height:31px}.item-menu{width:min(230px,calc(100vw - 24px))!important;min-width:min(230px,calc(100vw - 24px))!important}}
+
+/* v31: shared-file notifications */
+.account-wrap{display:flex;align-items:center;gap:9px}
+.notification-button{position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--blue);font-size:23px;line-height:1;cursor:pointer}
+.notification-button:active{transform:scale(.97)}
+.notification-count{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border:2px solid #fff;border-radius:20px;background:#d93645;color:#fff;font:700 10px 'DM Sans',sans-serif;line-height:1}
+.notification-count.hidden{display:none!important}
+@media(max-width:650px){.notification-button{width:38px;height:38px;font-size:21px}.account-wrap{gap:7px}}
