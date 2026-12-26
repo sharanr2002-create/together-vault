@@ -159,11 +159,11 @@ $('workspace-select').onchange=async()=>{vault=workspaceRows.find(w=>w.id===$('w
 $('rename-workspace').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new name for this workspace:',vault.name||'');if(next===null)return;const name=next.trim();if(!name){msg('refresh-message','Workspace name cannot be empty.');return}try{const {data,error}=await sb.from('vaults').update({name}).eq('id',vault.id).select('id,name').maybeSingle();if(error)throw error;if(!data)throw new Error('The server did not confirm the change. Run supabase/workspace-rename.sql in the Supabase SQL Editor, then try again.');vault={...vault,name:data.name};workspaceRows=workspaceRows.map(w=>w.id===vault.id?vault:w);$('workspace-title').textContent=data.name;$('workspace-select').selectedOptions[0].textContent=data.name;msg('refresh-message','Workspace renamed successfully.')}catch(err){msg('refresh-message','Could not rename workspace: '+(err.message||'Unknown error'))}};
 $('new-workspace').onclick=()=>{hide('gallery');show('setup')};
 $('setup-back').onclick=()=>{hide('setup');if(workspaceRows.length){show('gallery');hide('home-view');show('workspace-picker');renderWorkspacePicker()}else{sb.auth.signOut()}};
-$('profile-back').onclick=()=>{hide('profile-panel');show('home-view')};
+$('profile-back').onclick=()=>{hide('workspace-members-panel');hide('profile-panel');show('home-view')};
 $('workspace-back').onclick=()=>{hide('home-view');hide('folder-view');hide('notes-view');show('workspace-picker');renderWorkspacePicker();window.scrollTo(0,0)};
 $('share-back').onclick=()=>{stopInviteCodeRefresh();hide('share-panel');show('home-view')};
 
-$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
+$('account-menu-button').onclick=()=>{const menu=$('account-menu');menu.classList.toggle('hidden');$('account-menu-button').setAttribute('aria-expanded',String(!menu.classList.contains('hidden')))};document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap'))$('account-menu').classList.add('hidden')});$('edit-profile').onclick=()=>{ $('account-menu').classList.add('hidden');hide('workspace-members-panel');$('home-view').classList.add('hidden');$('profile-name').value=profile.display_name||''; $('profile-username').value=profile.username||''; $('profile-password').value=''; msg('profile-message',''); show('profile-panel') };
 $('cancel-profile')?.addEventListener('click',()=>hide('profile-panel'));
  $('profile-share-workspace')?.addEventListener('click',async()=>{hide('profile-panel');show('share-panel');await loadWorkspaceCode()});
  $('profile-manage-members')?.addEventListener('click',async()=>{msg('members-message','Loading workspace members…');show('workspace-members-panel');await loadWorkspaceMembers()});
@@ -252,7 +252,7 @@ $('copy-regular-app-link')?.addEventListener('click',async()=>{const invite=getW
 
 $('reset-workspace-code').onclick=async()=>{if(!vault)return;const next=prompt('Enter a new workspace access code (at least 8 characters):');if(next===null)return;if(next.length<8){msg('share-message','Use at least 8 characters.');return}if(!confirm('Reset the workspace code? Anyone using the old code will no longer be able to join. Existing members and files will remain unchanged.'))return;const button=$('reset-workspace-code');button.disabled=true;button.textContent='Resetting…';try{const {data,error}=await sb.rpc('reset_vault_access_code',{p_vault_id:vault.id,p_new_access_code:next});if(error)throw error;$('vault-code').textContent=data||next;$('copy-code').disabled=false;updateInviteButtons(true);msg('share-message','Workspace code reset successfully. Share this new code with people you want to invite.')}catch(err){msg('share-message','Could not reset code: '+(err.message||'Unknown error')+'. Ensure the workspace-code SQL update has been run.')}finally{button.disabled=false;button.textContent='↻ Reset workspace code'}};
 let mediaLoadToken=0;
-let knownMediaWorkspaceId=null,knownMediaIds=null,activityToastTimer=null;
+let knownMediaWorkspaceId=null,knownMediaIds=null,activityToastTimer=null,activityBatchTimer=null,pendingActivityItems=[];
 async function showNewFileActivity(items){if(!items.length||currentView!=='home'||$('home-view').classList.contains('hidden'))return;const counts=new Map();try{const {data,error}=await sb.rpc('list_vault_members',{p_vault_id:vault.id});if(!error)(data||[]).forEach(m=>counts.set(m.user_id,m.display_name||m.username||'A member'))}catch{}const uploaders=[...new Set(items.map(x=>x.uploader_id).filter(Boolean))];let sentence;if(uploaders.length===1){const who=counts.get(uploaders[0])||(uploaders[0]===profile?.user_id?profile.display_name:'A member');sentence=who+' added '+items.length+' new file'+(items.length===1?'':'s')+' to the workspace.'}else{sentence=items.length+' new file'+(items.length===1?' was':'s were')+' added to the workspace.'}const toast=$('activity-toast'),label=$('activity-toast-message');if(!toast||!label)return;label.textContent=sentence;toast.classList.remove('hidden');if(activityToastTimer)clearTimeout(activityToastTimer);activityToastTimer=setTimeout(()=>toast.classList.add('hidden'),9000)}
 async function loadMedia(){
  if(!vault)return;
@@ -262,7 +262,7 @@ async function loadMedia(){
  if(token!==mediaLoadToken)return;
  if(error){msg('upload-message','Could not load files: '+error.message);return}
  const nextRows=data||[];let newlyAdded=[];if(knownMediaWorkspaceId===vault.id&&knownMediaIds){newlyAdded=nextRows.filter(item=>!knownMediaIds.has(item.id))}knownMediaWorkspaceId=vault.id;knownMediaIds=new Set(nextRows.map(item=>item.id));mediaRows=nextRows;
- if(newlyAdded.length)showNewFileActivity(newlyAdded);
+ if(newlyAdded.length&&currentView==='home'&&!$('home-view').classList.contains('hidden')){pendingActivityItems.push(...newlyAdded);if(activityBatchTimer)clearTimeout(activityBatchTimer);activityBatchTimer=setTimeout(()=>{const batch=pendingActivityItems.splice(0);showNewFileActivity(batch)},1400)}
  if(currentView==='folder')markFolderFilesSeen(activeFolder);else updateNotificationBadge();
  const {data:folders,error:folderError}=await sb.from('workspace_folders').select('*').eq('vault_id',vault.id).order('name');
  if(folderError){msg('upload-message','Folder setup required: run the workspace folders SQL update.');folderRows=[];}else folderRows=folders||[];
@@ -610,7 +610,7 @@ $('file-input').onchange=e=>uploadFiles(e.target.files);$('folder-file-input').o
 if('serviceWorker' in navigator){
  const checkAppUpdate=async()=>{
   try{
-   const reg=await navigator.serviceWorker.register('./sw.js?v=64',{scope:'./'});
+   const reg=await navigator.serviceWorker.register('./sw.js?v=74',{scope:'./'});
    await reg.update();
    reg.addEventListener('updatefound',()=>{
     const worker=reg.installing;
