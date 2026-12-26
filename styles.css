@@ -480,3 +480,18 @@ button,.upload{cursor:pointer;font-family:inherit}
 .auto-rotate-setting b{font-size:14px}
 .auto-rotate-setting small{font-size:12px;line-height:1.45;color:#526b86}
 #invite-code-countdown{font-size:12px;margin:4px 0 14px}
+
+
+/* v74: named guest joins, owner member controls and home-only activity toast. */
+.workspace-members-panel{margin-top:14px;padding:15px;border:1px solid #d9e8f8;border-radius:12px;background:#f8fbff}
+.workspace-members-panel h3{margin:12px 0}
+.workspace-members-list{display:grid;gap:9px}
+.workspace-member-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e0eaf5;border-radius:10px;background:#fff}
+.workspace-member-details{display:grid;gap:4px;min-width:0}
+.workspace-member-details b{font-size:13px;overflow-wrap:anywhere}
+.workspace-member-details small{font-size:11px;color:#64758a;overflow-wrap:anywhere}
+.member-remove-button{flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #e4b9bd;border-radius:8px;background:#fff4f4;color:#a12d38;font-size:12px;font-weight:700}
+.activity-toast{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;padding:12px 15px;border:1px solid #163d70;border-radius:11px;background:#173f70;color:#fff;box-shadow:0 6px 18px #102e5229;font-size:13px;font-weight:650;line-height:1.45}
+.activity-toast span{min-width:0;overflow-wrap:anywhere}
+.activity-toast button{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:7px;background:#ffffff20;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.activity-toast button:active{background:#ffffff35}
