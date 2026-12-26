@@ -11,6 +11,22 @@ create table if not exists public.vault_access_codes (
 alter table public.vault_access_codes enable row level security;
 revoke all on public.vault_access_codes from anon,authenticated;
 
+create or replace function public.generate_onespace_invite_code()
+returns text language plpgsql volatile set search_path=public as $
+declare candidate text;
+begin
+ loop
+  candidate:=public.generate_onespace_invite_code();
+  exit when not exists(
+   select 1 from public.vault_access_codes c
+   where c.access_code=candidate or (c.previous_code=candidate and c.previous_expires_at>now())
+  );
+ end loop;
+ return candidate;
+end;
+$;
+revoke all on function public.generate_onespace_invite_code() from public,anon,authenticated;
+
 create or replace function public.generate_onespace_share_id()
 returns text language plpgsql volatile
 set search_path=public,extensions as $$
