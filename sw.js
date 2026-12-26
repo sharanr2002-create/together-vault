@@ -15,3 +15,5 @@ self.addEventListener('fetch',event=>{
 // Refresh deployment after contextual paste-area gesture refinement.
 
 // Deploy expanded blank-area long-press paste support.
+
+// Finalize v58 deployment after the app and shell updates.
