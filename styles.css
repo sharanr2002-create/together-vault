@@ -768,3 +768,7 @@ body[data-theme="graphite"] .workspace-tile-open{
 .picker-actions .picker-create{margin:0!important}
 .picker-join{min-height:44px;padding:0 18px;border-radius:12px;font-weight:650}
 @media(max-width:480px){.picker-actions{gap:10px}.picker-join{flex:1;min-width:0}}
+
+/* Clearly label the create-workspace action in the workspace chooser. */
+.picker-create{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;white-space:nowrap;font-weight:650}
+.picker-create span{font-size:1.2em;line-height:1}
