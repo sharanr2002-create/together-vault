@@ -1,7 +1,7 @@
-const CACHE='together-space-v70';
-const SHELL=['./','./index.html','./styles.css?v=v70','./app.js?v=v70','./manifest.webmanifest?v=70','./icon.svg'];
+const CACHE='together-space-v71';
+const SHELL=['./','./index.html','./styles.css?v=v71','./app.js?v=v71','./manifest.webmanifest?v=71','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v69')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('together-space-v70')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;
@@ -29,3 +29,5 @@ self.addEventListener('fetch',event=>{
 // v70: automatic password-free workspace invite link, separate from normal app login.
 
 // Trigger final v70 deployment after the invite-link display refinement.
+
+// v71: owner-controlled automatic 8-digit invite code rotation every 3 minutes.
