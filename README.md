@@ -1,4 +1,4 @@
-# One Space
+# OneSpace
 
 **One shared space for everyone’s files.**
 
