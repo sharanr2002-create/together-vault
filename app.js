@@ -409,15 +409,19 @@ function renderNotesList(){
  const host=$('notes-list');host.replaceChildren();
  $('notes-list-empty').classList.toggle('hidden',noteRows.length>0);
  noteRows.forEach(note=>{
-  const button=document.createElement('button');button.type='button';button.className='note-list-item'+(activeNote?.id===note.id?' active':'');
+  const card=document.createElement('button');card.type='button';card.className='note-card';
+  const icon=document.createElement('span');icon.className='note-card-icon';icon.textContent='✎';
   const title=document.createElement('b');title.textContent=note.title||'Untitled note';
-  const preview=document.createElement('small');preview.textContent=(note.content||'').replace(/\s+/g,' ').slice(0,64)||'Empty note';
+  const preview=document.createElement('small');preview.textContent=(note.content||'').replace(/\s+/g,' ').slice(0,92)||'Empty note';
   const date=document.createElement('small');date.className='note-list-date';date.textContent=new Date(note.updated_at||note.created_at).toLocaleDateString();
-  button.append(title,preview,date);button.onclick=()=>openNote(note.id);host.append(button);
+  const details=document.createElement('span');details.className='note-card-details';details.append(title,preview,date);
+  card.append(icon,details);card.onclick=()=>openNote(note.id);host.append(card);
  });
 }
 function showNoteEditor(){
- const has=!!activeNote;$('notes-editor-empty').classList.toggle('hidden',has);$('notes-editor').classList.toggle('hidden',!has);
+ const has=!!activeNote;
+ $('notes-list-screen').classList.toggle('hidden',has);
+ $('notes-editor-screen').classList.toggle('hidden',!has);
  if(has){$('note-title').value=activeNote.title||'';$('note-content').value=activeNote.content||'';$('note-status').textContent='Saved'}
  renderNotesList();
 }
@@ -431,8 +435,9 @@ async function loadNotes(){
 }
 async function openNotes(){
  if(!vault)return;
+ activeNote=null;
  hide('home-view');hide('folder-view');hide('profile-panel');hide('share-panel');show('notes-view');
- await loadNotes();window.scrollTo(0,0);
+ await loadNotes();activeNote=null;showNoteEditor();window.scrollTo(0,0);
 }
 async function openNote(id){
  await saveActiveNote();
@@ -470,6 +475,7 @@ function scheduleNoteSave(){if(!activeNote)return;$('note-status').textContent='
 $('open-notes').onclick=openNotes;
 $('notes-back').onclick=async()=>{await saveActiveNote();hide('notes-view');show('home-view');window.scrollTo(0,0)};
 $('new-note').onclick=createNote;$('new-note-small').onclick=createNote;
+$('note-list-back').onclick=async()=>{await saveActiveNote();activeNote=null;showNoteEditor();window.scrollTo(0,0)};
 $('note-title').addEventListener('input',scheduleNoteSave);
 $('note-content').addEventListener('input',scheduleNoteSave);
 $('note-title').addEventListener('blur',()=>saveActiveNote());
