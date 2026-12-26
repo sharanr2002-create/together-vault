@@ -51,14 +51,16 @@ create unique index if not exists vault_profiles_share_id_uidx on public.vault_p
 create or replace function public.ensure_onespace_share_id()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
- if new.share_id is null or btrim(new.share_id)='' then
+ if tg_op='UPDATE' then
+  new.share_id:=old.share_id;
+ else
   new.share_id:=public.generate_onespace_share_id();
  end if;
  return new;
 end;
-$$;
+$;
 drop trigger if exists vault_profiles_share_id_trigger on public.vault_profiles;
-create trigger vault_profiles_share_id_trigger before insert on public.vault_profiles
+create trigger vault_profiles_share_id_trigger before insert or update on public.vault_profiles
 for each row execute function public.ensure_onespace_share_id();
 
 -- Initialize codes for any older workspace not yet in the invite-code registry.
