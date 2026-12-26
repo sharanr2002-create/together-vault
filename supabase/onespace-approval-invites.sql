@@ -88,7 +88,8 @@ begin
  return r.vault_id;
 end; $$;
 
-revoke all on function public.join_workspace_by_share_invite(text,text) from public,anon,authenticated;\nrevoke all on function public.create_onespace_approval_invite(uuid) from public,anon;
+revoke all on function public.join_workspace_by_share_invite(text,text) from public,anon,authenticated;
+revoke all on function public.create_onespace_approval_invite(uuid) from public,anon;
 revoke all on function public.request_onespace_workspace_access(text) from public,anon;
 revoke all on function public.list_onespace_access_requests(uuid) from public,anon;
 revoke all on function public.count_onespace_access_requests(uuid) from public,anon;
