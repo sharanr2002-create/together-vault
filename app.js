@@ -146,22 +146,6 @@ async function restoreSavedSession(){
     return;
    }
   if(data.session){
-    const {error:signOutError}=await sb.auth.signOut({scope:'local'});
-    if(signOutError)throw signOutError;
-   }
-   const {data:guestData,error:guestError}=await sb.auth.signInAnonymously();
-   if(guestError)throw new Error('Password-free code entry is not enabled yet. Ask the workspace owner to enable Anonymous Sign-Ins in Supabase Authentication settings. Details: '+guestError.message);
-   const user=guestData.user;
-   if(!user)throw new Error('Could not start a fresh session. Please reopen the invitation link.');
-   const guestUsername='guest_'+user.id.replace(/-/g,'').slice(0,10).toLowerCase();
-   const {error:createProfileError}=await sb.from('vault_profiles').insert({user_id:user.id,display_name:'Workspace guest',username:guestUsername});
-   if(createProfileError)throw createProfileError;
-   history.replaceState(null,'',window.location.pathname+window.location.search);
-   if(status)status.textContent='Enter the workspace access code to continue.';
-   await route(user);
-   return;
-  }
-  if(data.session){
    if(status)status.textContent='Session found. Reconnecting to your workspaces…';
    await route(data.session.user);
   }else{
