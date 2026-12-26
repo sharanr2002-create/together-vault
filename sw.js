@@ -1,4 +1,4 @@
-const CACHE='one-space-v90';
+const CACHE='one-space-v91';
 const SHELL=['./','./index.html','./styles.css?v=v86','./app.js?v=v89','./manifest.webmanifest?v=90','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith('together-space-')||key.startsWith('one-space-'))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
