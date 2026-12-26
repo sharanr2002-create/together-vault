@@ -77,6 +77,22 @@ $$;
 alter table public.vault_access_codes add column if not exists previous_code text;
 alter table public.vault_access_codes add column if not exists previous_expires_at timestamptz;
 
+-- Convert every existing workspace to a fresh numeric 8-digit code and enforce rotation.
+do $
+declare v record; new_code text;
+begin
+ for v in select vault_id from public.vault_access_codes
+ loop
+  new_code:=public.generate_onespace_invite_code();
+  update public.vaults set access_code_hash=crypt(new_code,gen_salt('bf')) where id=v.vault_id;
+  update public.vault_access_codes
+   set access_code=new_code,previous_code=null,previous_expires_at=null,
+       auto_rotate=true,updated_at=now()
+   where vault_id=v.vault_id;
+ end loop;
+end;
+$;
+
 -- Each code remains valid for four minutes from generation; the one-minute overlap
 -- lets people use the previous code briefly after the next three-minute rotation.
 create or replace function public.rotate_workspace_invite_codes()
