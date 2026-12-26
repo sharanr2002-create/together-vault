@@ -361,3 +361,7 @@ button,.upload{cursor:pointer;font-family:inherit}
 .memory.is-cut{opacity:.48;outline:2px dashed #679bd8;outline-offset:2px}
 .memory.is-cut .memory-info b::before{content:'CUT · ';color:#24558a;font-size:10px;letter-spacing:.06em}
 @media(max-width:650px){.folder-tools .paste-button{flex:0 0 auto}.folder-tools .search-field{min-width:100%;order:2}.folder-tools select{flex:1}}
+
+.file-context-menu{position:fixed;z-index:10000;min-width:170px;padding:6px;background:#fff;border:1px solid #d4e2f2;border-radius:10px;box-shadow:0 8px 28px #173b632b;display:flex;flex-direction:column;gap:3px}
+.file-context-menu button{width:100%;padding:10px 13px;text-align:left;border:0;border-radius:7px;background:#eef6ff;color:#24558a;font:600 13px 'DM Sans',Arial,sans-serif}
+.file-context-menu button:active{background:#dcecff}
