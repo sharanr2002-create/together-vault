@@ -236,3 +236,5 @@ button,.upload{cursor:pointer;font-family:inherit}
 .notification-count{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border:2px solid #fff;border-radius:20px;background:#d93645;color:#fff;font:700 10px 'DM Sans',sans-serif;line-height:1}
 .notification-count.hidden{display:none!important}
 @media(max-width:650px){.notification-button{width:38px;height:38px;font-size:21px}.account-wrap{gap:7px}}
+
+.auth-loading{width:min(420px,100%);margin:clamp(70px,18vh,150px) auto 40px;padding:34px 24px;text-align:center;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 12px 36px #17365b0b}.loading-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:16px;background:#eaf2fc;color:#2463a5;font-size:36px}.auth-loading b{display:block;font-size:20px}.auth-loading p{margin:8px 0 0;color:var(--muted);font-size:13px}
